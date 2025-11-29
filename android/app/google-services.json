@@ -1,0 +1,30 @@
+{
+  "project_info": {
+    "project_number": "1027394473508",
+    "firebase_url": "https://anime-product-review-default-rtdb.asia-southeast1.firebasedatabase.app",
+    "project_id": "anime-product-review",
+    "storage_bucket": "anime-product-review.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1027394473508:android:d427c274f404ac4854d2b1",
+        "android_client_info": {
+          "package_name": "com.datn"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDFLPwSg-1XQu5wN7F6vQ9xoYNR3SFRRT8"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
