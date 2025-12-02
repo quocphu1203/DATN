@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   View,
   Text,
@@ -10,7 +10,10 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAuth } from '../contexts/AuthContext';
-import { categories, products } from '../mock/data';
+import database from '@react-native-firebase/database';
+import { categories } from '../mock/data';
+import { Product } from '../types/product';
+import { theme } from '../theme';
 
 interface HomeScreenProps {
   navigation: any;
@@ -18,6 +21,8 @@ interface HomeScreenProps {
 
 const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
   const { user, signOut } = useAuth();
+  const [products, setProducts] = useState<Product[]>([]);
+  const [loadingProducts, setLoadingProducts] = useState(true);
 
   const handleSignOut = async () => {
     Alert.alert('Đăng xuất', 'Bạn có chắc chắn muốn đăng xuất?', [
@@ -40,6 +45,24 @@ const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
     ]);
   };
 
+  useEffect(() => {
+    const ref = database().ref('products');
+
+    const onValueChange = ref.on('value', snapshot => {
+      const data = snapshot.val() || {};
+      const list: Product[] = Object.keys(data).map(key => ({
+        id: key,
+        ...data[key],
+      }));
+      setProducts(list);
+      setLoadingProducts(false);
+    });
+
+    return () => {
+      ref.off('value', onValueChange);
+    };
+  }, []);
+
   return (
     <SafeAreaView style={styles.container}>
       <ScrollView
@@ -48,11 +71,14 @@ const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
       >
         {/* HEADER */}
         <View style={styles.header}>
-          <Text style={styles.logo}>AnimeStore</Text>
+          <View>
+            <Text style={styles.logo}>Anime Merch</Text>
+            <Text style={styles.logoSubtitle}>Cộng đồng review figure & merch</Text>
+          </View>
 
           <View style={styles.headerRight}>
             <Text style={styles.icon}>🔍</Text>
-            <Text style={styles.icon}>🛒</Text>
+            <Text style={styles.icon}>⭐</Text>
             {user ? (
               <TouchableOpacity onPress={handleSignOut}>
                 <Text style={styles.icon}>👤</Text>
@@ -65,9 +91,29 @@ const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
           </View>
         </View>
 
+        {/* ACTIONS FOR OWNER PRODUCTS */}
+        {user && (
+          <View style={styles.actionRow}>
+            <TouchableOpacity
+              style={styles.actionBtn}
+              onPress={() => navigation.navigate('AddProduct')}
+            >
+              <Text style={styles.actionText}>+ Thêm sản phẩm</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={styles.actionBtn}
+              onPress={() => navigation.navigate('MyProducts')}
+            >
+              <Text style={styles.actionText}>Sản phẩm của tôi</Text>
+            </TouchableOpacity>
+          </View>
+        )}
+
         {/* BANNER */}
         <Image
-          source={{ uri: 'https://placehold.co/400x180.png?text=Anime+Banner' }}
+          source={{
+            uri: 'https://images.pexels.com/photos/102061/pexels-photo-102061.jpeg?auto=compress&cs=tinysrgb&w=800',
+          }}
           style={styles.banner}
         />
 
@@ -83,27 +129,62 @@ const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
         </View>
 
         {/* PRODUCT LIST */}
-        <Text style={styles.sectionTitle}>Sản phẩm hot</Text>
-
-        <View style={styles.productContainer}>
-          {products.map(item => (
-            <TouchableOpacity
-              key={item.id}
-              style={styles.productCard}
-              onPress={() =>
-                navigation.navigate('ProductDetail', { product: item })
-              }
-            >
-              <Image
-                source={item.img}
-                style={styles.productImg}
-                resizeMode="cover"
-              />
-              <Text style={styles.productName}>{item.name}</Text>
-              <Text style={styles.productPrice}>{item.price}</Text>
-            </TouchableOpacity>
-          ))}
+        <View style={styles.sectionHeaderRow}>
+          <Text style={styles.sectionTitle}>Top anime merch</Text>
+          <Text style={styles.sectionSubtitle}>Dựa trên đánh giá cộng đồng</Text>
         </View>
+
+        {loadingProducts ? (
+          <View style={{ alignItems: 'center', paddingVertical: 20 }}>
+            <Text style={styles.loadingText}>Đang tải sản phẩm...</Text>
+          </View>
+        ) : products.length === 0 ? (
+          <View style={{ alignItems: 'center', paddingVertical: 20 }}>
+            <Text style={styles.loadingText}>
+              Chưa có sản phẩm nào. Hãy là người đầu tiên chia sẻ merch của bạn!
+            </Text>
+          </View>
+        ) : (
+          <View style={styles.productContainer}>
+            {products.map(item => (
+              <TouchableOpacity
+                key={item.id}
+                style={styles.productCard}
+                onPress={() =>
+                  navigation.navigate('ProductDetail', { product: item })
+                }
+              >
+                <Image
+                  source={
+                    item.images && item.images.length > 0
+                      ? { uri: item.images[0] }
+                      : item.imageUrl
+                      ? { uri: item.imageUrl }
+                      : item.img
+                      ? item.img
+                      : {
+                          uri: 'https://placehold.co/400x400.png?text=No+Image',
+                        }
+                  }
+                  style={styles.productImg}
+                  resizeMode="cover"
+                />
+                <View style={styles.cardContent}>
+                  <Text style={styles.productName} numberOfLines={2}>
+                    {item.name}
+                  </Text>
+                  {item.price ? (
+                    <Text style={styles.productPrice}>{item.price}</Text>
+                  ) : null}
+                  <View style={styles.ratingRow}>
+                    <Text style={styles.ratingBadge}>★ 4.8</Text>
+                    <Text style={styles.ratingText}>128 đánh giá</Text>
+                  </View>
+                </View>
+              </TouchableOpacity>
+            ))}
+          </View>
+        )}
       </ScrollView>
     </SafeAreaView>
   );
@@ -111,69 +192,115 @@ const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
 
 const styles = StyleSheet.create({
   container: {
-    padding: 15,
-    backgroundColor: '#fff',
+    flex: 1,
+    backgroundColor: theme.colors.background,
   },
 
   scroll_view: {
-    paddingBottom: 30,
+    paddingHorizontal: theme.spacing.lg,
+    paddingBottom: theme.spacing.xxl,
   },
 
   header: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
+    paddingTop: theme.spacing.md,
   },
 
   logo: {
-    fontSize: 28,
-    fontWeight: 'bold',
-    color: '#6A5ACD',
+    fontSize: 26,
+    fontWeight: '800',
+    color: theme.colors.primary,
+  },
+  logoSubtitle: {
+    marginTop: 4,
+    fontSize: 12,
+    color: theme.colors.textMuted,
   },
 
   headerRight: {
     flexDirection: 'row',
-    gap: 10,
+    columnGap: theme.spacing.sm,
   },
 
   icon: {
-    fontSize: 24,
+    fontSize: 22,
+  },
+
+  actionRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginTop: theme.spacing.lg,
+    marginBottom: theme.spacing.sm,
+  },
+  actionBtn: {
+    flex: 1,
+    backgroundColor: theme.colors.primarySoft,
+    paddingVertical: 10,
+    marginHorizontal: 4,
+    borderRadius: theme.radius.lg,
+    borderWidth: 1,
+    borderColor: theme.colors.primary,
+  },
+  actionText: {
+    color: theme.colors.primary,
+    textAlign: 'center',
+    fontWeight: '600',
+    fontSize: 14,
   },
 
   banner: {
     width: '100%',
-    height: 160,
-    borderRadius: 12,
-    marginVertical: 15,
+    height: 170,
+    borderRadius: theme.radius.xl,
+    marginVertical: theme.spacing.lg,
     borderWidth: 1,
+    borderColor: theme.colors.borderSoft,
+  },
+
+  sectionHeaderRow: {
+    marginTop: theme.spacing.md,
+    marginBottom: theme.spacing.sm,
   },
 
   sectionTitle: {
-    fontSize: 20,
-    fontWeight: 'bold',
-    marginTop: 10,
-    marginBottom: 10,
+    fontSize: theme.typography.heading,
+    fontWeight: '700',
+    color: theme.colors.text,
+  },
+  sectionSubtitle: {
+    marginTop: 2,
+    fontSize: 12,
+    color: theme.colors.textMuted,
   },
 
   categoryList: {
     flexDirection: 'row',
-    justifyContent: 'space-around',
-    marginBottom: 20,
+    justifyContent: 'space-between',
+    marginBottom: theme.spacing.lg,
   },
 
   categoryItem: {
     alignItems: 'center',
+    backgroundColor: theme.colors.surface,
+    paddingHorizontal: theme.spacing.sm,
+    paddingVertical: theme.spacing.sm,
+    borderRadius: theme.radius.md,
     borderWidth: 1,
+    borderColor: theme.colors.borderSoft,
   },
 
   categoryIcon: {
-    width: 60,
-    height: 60,
+    width: 52,
+    height: 52,
+    borderRadius: theme.radius.md,
   },
 
   categoryText: {
-    marginTop: 5,
-    fontSize: 14,
+    marginTop: 6,
+    fontSize: 12,
+    color: theme.colors.text,
   },
 
   productContainer: {
@@ -184,31 +311,61 @@ const styles = StyleSheet.create({
 
   productCard: {
     width: '48%',
-    backgroundColor: '#fafafa',
-    borderRadius: 10,
+    backgroundColor: theme.colors.surface,
+    borderRadius: theme.radius.lg,
     padding: 8,
-    marginBottom: 15,
-    shadowColor: '#000',
-    shadowOpacity: 0.1,
-    shadowRadius: 5,
+    marginBottom: theme.spacing.lg,
+    borderWidth: 1,
+    borderColor: theme.colors.borderSoft,
+    ...theme.shadow.soft,
   },
 
   productImg: {
     width: '100%',
-    height: 140,
-    borderRadius: 10,
-    borderWidth: 1,
+    height: 150,
+    borderRadius: theme.radius.md,
+  },
+
+  cardContent: {
+    marginTop: 8,
   },
 
   productName: {
     fontSize: 14,
-    marginTop: 8,
+    fontWeight: '600',
+    color: theme.colors.text,
   },
 
   productPrice: {
-    color: '#FF6F91',
-    fontWeight: 'bold',
+    color: theme.colors.primary,
+    fontWeight: '700',
     marginTop: 4,
+    fontSize: 13,
+  },
+
+  ratingRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginTop: 6,
+    columnGap: 6,
+  },
+  ratingBadge: {
+    backgroundColor: theme.colors.chip,
+    color: theme.colors.accent,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: theme.radius.sm,
+    fontSize: 11,
+    fontWeight: '600',
+  },
+  ratingText: {
+    fontSize: 11,
+    color: theme.colors.textMuted,
+  },
+
+  loadingText: {
+    color: theme.colors.textMuted,
+    textAlign: 'center',
   },
 });
 

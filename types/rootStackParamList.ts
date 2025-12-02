@@ -1,6 +1,10 @@
+import { Product } from './product';
+
 export type RootStackParamList = {
   Login: undefined;
   Register: undefined;
   Home: undefined;
-  ProductDetail: undefined;
+  ProductDetail: { product: Product };
+  AddProduct: undefined;
+  MyProducts: undefined;
 };

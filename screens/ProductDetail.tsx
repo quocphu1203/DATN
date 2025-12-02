@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React from 'react';
 import {
   View,
   Text,
@@ -7,92 +7,239 @@ import {
   StyleSheet,
   ScrollView,
 } from 'react-native';
-import * as Progress from 'react-native-progress'; // npm install react-native-progress
+import { Product } from '../types/product';
+import { theme } from '../theme';
 
 interface ProductDetailProps {
-  route: any;
+  route: { params: { product: Product } };
   navigation: any;
+}
+
+interface Review {
+  id: string;
+  userName: string;
+  rating: number;
+  content: string;
+  mediaUrl?: string;
 }
 
 const ProductDetail: React.FC<ProductDetailProps> = ({ route, navigation }) => {
   const { product } = route.params;
 
-  // Mock AI review data
-  const [reviewData, setReviewData] = useState({
-    positive: 75,
-    negative: 25,
-    total: 120,
-    top_comments: [
-      'Sản phẩm rất đẹp, chất lượng tốt!',
-      'Màu sắc sống động, đúng hình',
-      'Giao hàng hơi chậm nhưng sản phẩm ổn',
-    ],
-  });
+  const thumb = product.imageUrl;
+  const images = product.images || [];
+
+  // Mock danh sách đánh giá (chỉ UI, chưa nối BE)
+  const mockReviews: Review[] = [
+    {
+      id: '1',
+      userName: 'Yuki',
+      rating: 5,
+      content:
+        'Figure chi tiết rất đẹp, màu sơn chuẩn như trong anime. Đóng gói chắc chắn.',
+      mediaUrl: 'https://example.com/review-yuki.mp4',
+    },
+    {
+      id: '2',
+      userName: 'Kazu',
+      rating: 4.5,
+      content:
+        'Chất lượng nhựa tốt, khớp đứng vững. Tuy nhiên base hơi đơn giản.',
+      mediaUrl: 'https://example.com/review-kazu-audio.mp3',
+    },
+    {
+      id: '3',
+      userName: 'Miku',
+      rating: 4,
+      content:
+        'Tổng thể ổn, phù hợp giá tiền. Nếu có thêm effect part thì sẽ hoàn hảo.',
+    },
+  ];
 
   return (
     <ScrollView style={styles.container}>
-      {/* BUTTON BACK */}
-      <TouchableOpacity
-        style={styles.backBtn}
-        onPress={() => navigation.goBack()}
-      >
-        <Text style={{ fontSize: 24 }}>←</Text>
-      </TouchableOpacity>
+      {/* HEADER / BACK */}
+      <View style={styles.headerRow}>
+        <TouchableOpacity
+          style={styles.backBtn}
+          onPress={() => navigation.goBack()}
+        >
+          <Text style={styles.backIcon}>←</Text>
+        </TouchableOpacity>
+        <Text style={styles.headerTitle} numberOfLines={1}>
+          Chi tiết merch
+        </Text>
+        <Text style={styles.backIcon}> </Text>
+      </View>
 
-      {/* PRODUCT IMAGE */}
-      <Image source={product.img} style={styles.productImg} />
+      {/* THUMB IMAGE */}
+      <View style={styles.heroWrapper}>
+        <Image
+          source={
+            thumb
+              ? { uri: thumb }
+              : {
+                  uri: 'https://placehold.co/400x400.png?text=No+Image',
+                }
+          }
+          style={styles.productImg}
+          resizeMode="cover"
+        />
+        <View style={styles.heroOverlayBottom}>
+          <View style={styles.ratingChip}>
+            <Text style={styles.ratingChipText}>★ 4.8</Text>
+          </View>
+          <View style={styles.categoryChip}>
+            <Text style={styles.categoryChipText}>Figure</Text>
+          </View>
+        </View>
+      </View>
+
+      {/* LIST PRODUCT IMAGES */}
+      {images.length > 0 && (
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          style={styles.imageCarousel}
+        >
+          {images.map((uri, index) => (
+            <Image
+              key={index}
+              source={{ uri }}
+              style={styles.smallImage}
+              resizeMode="cover"
+            />
+          ))}
+        </ScrollView>
+      )}
 
       {/* PRODUCT INFO */}
       <View style={styles.infoBox}>
         <Text style={styles.productName}>{product.name}</Text>
-        <Text style={styles.productPrice}>{product.price}</Text>
+        {product.price ? (
+          <Text style={styles.productPrice}>{product.price}</Text>
+        ) : null}
 
-        {/* REVIEW SUMMARY */}
-        <View style={{ marginVertical: 10 }}>
-          <Text style={{ fontWeight: 'bold' }}>Đánh giá sản phẩm</Text>
-          <Text>Tích cực: {reviewData.positive}%</Text>
-          <Progress.Bar
-            progress={reviewData.positive / 100}
-            width={250}
-            color="#4caf50"
-            style={{ marginVertical: 5 }}
-          />
-          <Text>Tiêu cực: {reviewData.negative}%</Text>
-          <Progress.Bar
-            progress={reviewData.negative / 100}
-            width={250}
-            color="#f44336"
-            style={{ marginVertical: 5 }}
-          />
-          <Text>{reviewData.total} đánh giá</Text>
-
-          {/* TOP COMMENTS */}
-          <Text style={{ marginTop: 10, fontWeight: 'bold' }}>
-            Bình luận nổi bật:
-          </Text>
-          {reviewData.top_comments.map((cmt, index) => (
-            <Text key={index} style={{ marginVertical: 2 }}>
-              • {cmt}
-            </Text>
-          ))}
+        <View style={styles.metaRow}>
+          <View style={styles.metaPill}>
+            <Text style={styles.metaPillLabel}>Điểm trung bình</Text>
+            <Text style={styles.metaPillValue}>4.8 / 5</Text>
+          </View>
+          <View style={styles.metaPill}>
+            <Text style={styles.metaPillLabel}>Số lượt đánh giá</Text>
+            <Text style={styles.metaPillValue}>128</Text>
+          </View>
         </View>
 
         {/* DESCRIPTION */}
-        <Text style={styles.sectionTitle}>Mô tả</Text>
-        <Text style={styles.description}>
-          Đây là sản phẩm anime chất lượng cao, phù hợp cho fan yêu thích sưu
-          tầm. Chất liệu bền đẹp, màu sắc sắc nét, phù hợp làm quà tặng hoặc
-          trưng bày.
-        </Text>
+        {product.description ? (
+          <>
+            <Text style={styles.sectionTitle}>Mô tả chi tiết</Text>
+            <Text style={styles.description}>{product.description}</Text>
+          </>
+        ) : null}
+
+        {/* PRODUCT URL */}
+        {product.productUrl ? (
+          <>
+            <Text style={styles.sectionTitle}>Link mua hàng</Text>
+            <Text style={styles.linkText}>{product.productUrl}</Text>
+          </>
+        ) : null}
+      </View>
+
+      {/* REVIEWS LIST */}
+      <View style={styles.reviewSection}>
+        <View style={styles.reviewHeaderRow}>
+          <Text style={styles.reviewTitle}>Đánh giá từ cộng đồng</Text>
+          <Text style={styles.reviewSubtitle}>
+            {mockReviews.length} đánh giá gần đây
+          </Text>
+        </View>
+
+        {mockReviews.map(review => {
+          const isVideo =
+            review.mediaUrl &&
+            (review.mediaUrl.endsWith('.mp4') ||
+              review.mediaUrl.endsWith('.mov') ||
+              review.mediaUrl.endsWith('.webm'));
+
+          const isAudio =
+            review.mediaUrl &&
+            (review.mediaUrl.endsWith('.mp3') ||
+              review.mediaUrl.endsWith('.wav') ||
+              review.mediaUrl.endsWith('.aac'));
+
+          return (
+            <View key={review.id} style={styles.reviewCard}>
+              <View style={styles.reviewHeader}>
+                <View style={styles.avatar}>
+                  <Text style={styles.avatarText}>
+                    {review.userName.charAt(0).toUpperCase()}
+                  </Text>
+                </View>
+                <View style={styles.reviewInfo}>
+                  <View style={styles.reviewNameRow}>
+                    <Text style={styles.reviewerName}>{review.userName}</Text>
+                    <Text style={styles.reviewRatingText}>
+                      ★ {review.rating}
+                    </Text>
+                  </View>
+                  <Text style={styles.reviewContent}>{review.content}</Text>
+
+                  {review.mediaUrl && (
+                    <View style={styles.mediaContainer}>
+                      {isVideo ? (
+                        <View style={styles.videoPreview}>
+                          <View style={styles.playButtonCircle}>
+                            <Text style={styles.playIcon}>▶</Text>
+                          </View>
+                          <View style={styles.mediaTextWrapper}>
+                            <Text style={styles.mediaTitle}>
+                              Video review của {review.userName}
+                            </Text>
+                            <Text style={styles.mediaUrlText} numberOfLines={1}>
+                              {review.mediaUrl}
+                            </Text>
+                          </View>
+                        </View>
+                      ) : null}
+
+                      {isAudio ? (
+                        <View style={styles.audioPreview}>
+                          <View style={styles.audioIconCircle}>
+                            <Text style={styles.playIcon}>♪</Text>
+                          </View>
+                          <View style={styles.mediaTextWrapper}>
+                            <Text style={styles.mediaTitle}>
+                              Audio review của {review.userName}
+                            </Text>
+                            <View style={styles.audioBarWrapper}>
+                              <View style={styles.audioBarFilled} />
+                              <View style={styles.audioBarEmpty} />
+                            </View>
+                            <Text style={styles.mediaUrlText} numberOfLines={1}>
+                              {review.mediaUrl}
+                            </Text>
+                          </View>
+                        </View>
+                      ) : null}
+                    </View>
+                  )}
+                </View>
+              </View>
+            </View>
+          );
+        })}
       </View>
 
       {/* BOTTOM BUTTONS */}
       <View style={styles.bottomBar}>
-        <TouchableOpacity style={styles.addToCart}>
-          <Text style={styles.btnText}>Thêm vào giỏ</Text>
+        <TouchableOpacity style={styles.secondaryBtn}>
+          <Text style={styles.secondaryBtnText}>Thêm vào wish-list</Text>
         </TouchableOpacity>
-        <TouchableOpacity style={styles.buyNow}>
-          <Text style={styles.btnText}>Mua ngay</Text>
+        <TouchableOpacity style={styles.primaryBtn}>
+          <Text style={styles.primaryBtnText}>Viết đánh giá</Text>
         </TouchableOpacity>
       </View>
     </ScrollView>
@@ -102,46 +249,314 @@ const ProductDetail: React.FC<ProductDetailProps> = ({ route, navigation }) => {
 export default ProductDetail;
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#fff' },
-  backBtn: { position: 'absolute', zIndex: 10, padding: 15 },
-  productImg: { width: '100%', height: 350, resizeMode: 'cover' },
-  infoBox: { padding: 20 },
-  productName: { fontSize: 24, fontWeight: 'bold' },
-  productPrice: {
-    fontSize: 22,
-    color: '#e63946',
-    marginVertical: 10,
-    fontWeight: 'bold',
+  container: { flex: 1, backgroundColor: theme.colors.background },
+
+  headerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: theme.spacing.lg,
+    paddingTop: theme.spacing.lg,
+    paddingBottom: theme.spacing.sm,
   },
-  row: { flexDirection: 'row', alignItems: 'center' },
-  rating: { fontSize: 16, color: '#555' },
-  sectionTitle: { marginTop: 20, fontSize: 18, fontWeight: 'bold' },
-  description: { fontSize: 15, marginTop: 5, color: '#555', lineHeight: 22 },
+  backBtn: {
+    padding: theme.spacing.sm,
+  },
+  backIcon: {
+    fontSize: 22,
+    color: theme.colors.text,
+  },
+  headerTitle: {
+    flex: 1,
+    textAlign: 'center',
+    fontSize: 16,
+    fontWeight: '600',
+    color: theme.colors.text,
+  },
+
+  heroWrapper: {
+    marginHorizontal: theme.spacing.lg,
+    borderRadius: theme.radius.xl,
+    overflow: 'hidden',
+    ...theme.shadow.soft,
+  },
+  productImg: { width: '100%', height: 320 },
+
+  heroOverlayBottom: {
+    position: 'absolute',
+    bottom: 10,
+    left: 10,
+    right: 10,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  ratingChip: {
+    backgroundColor: 'rgba(0,0,0,0.65)',
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 999,
+  },
+  ratingChipText: {
+    color: theme.colors.primary,
+    fontWeight: '700',
+    fontSize: 13,
+  },
+  categoryChip: {
+    backgroundColor: 'rgba(7,8,22,0.8)',
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: theme.colors.accent,
+  },
+  categoryChipText: {
+    color: theme.colors.accent,
+    fontSize: 12,
+    fontWeight: '500',
+  },
+
+  imageCarousel: {
+    width: '100%',
+    height: 110,
+    marginTop: theme.spacing.md,
+    paddingHorizontal: theme.spacing.lg,
+  },
+  smallImage: {
+    width: 100,
+    height: 100,
+    marginRight: theme.spacing.sm,
+    borderRadius: theme.radius.md,
+  },
+
+  infoBox: {
+    paddingHorizontal: theme.spacing.lg,
+    paddingTop: theme.spacing.lg,
+    paddingBottom: theme.spacing.xl,
+  },
+  productName: {
+    fontSize: 22,
+    fontWeight: '700',
+    color: theme.colors.text,
+  },
+  productPrice: {
+    fontSize: 20,
+    color: theme.colors.primary,
+    marginVertical: 10,
+    fontWeight: '700',
+  },
+  metaRow: {
+    flexDirection: 'row',
+    columnGap: theme.spacing.sm,
+    marginTop: 4,
+  },
+  metaPill: {
+    backgroundColor: theme.colors.surface,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: theme.radius.lg,
+  },
+  metaPillLabel: {
+    fontSize: 10,
+    color: theme.colors.textMuted,
+  },
+  metaPillValue: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: theme.colors.text,
+  },
+  sectionTitle: {
+    marginTop: theme.spacing.lg,
+    fontSize: 16,
+    fontWeight: '700',
+    color: theme.colors.text,
+  },
+  description: {
+    fontSize: 14,
+    marginTop: 6,
+    color: theme.colors.textMuted,
+    lineHeight: 22,
+  },
+  linkText: {
+    marginTop: 6,
+    fontSize: 14,
+    color: theme.colors.accent,
+  },
+  reviewSection: {
+    paddingHorizontal: theme.spacing.lg,
+    paddingBottom: theme.spacing.xl,
+  },
+  reviewHeaderRow: {
+    marginBottom: theme.spacing.md,
+  },
+  reviewTitle: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: theme.colors.text,
+  },
+  reviewSubtitle: {
+    marginTop: 4,
+    fontSize: 12,
+    color: theme.colors.textMuted,
+  },
+  reviewCard: {
+    backgroundColor: theme.colors.surface,
+    borderRadius: theme.radius.lg,
+    padding: theme.spacing.md,
+    marginBottom: theme.spacing.sm,
+    borderWidth: 1,
+    borderColor: theme.colors.borderSoft,
+  },
+  reviewHeader: {
+    flexDirection: 'row',
+  },
+  avatar: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: theme.colors.chip,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginRight: theme.spacing.md,
+  },
+  avatarText: {
+    color: theme.colors.accent,
+    fontWeight: '700',
+    fontSize: 16,
+  },
+  reviewInfo: {
+    flex: 1,
+  },
+  reviewNameRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 4,
+  },
+  reviewerName: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: theme.colors.text,
+  },
+  reviewRatingText: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: theme.colors.primary,
+  },
+  reviewContent: {
+    fontSize: 13,
+    color: theme.colors.textMuted,
+    lineHeight: 20,
+  },
+  mediaContainer: {
+    marginTop: 10,
+    rowGap: 8,
+  },
+  videoPreview: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#000',
+    borderRadius: theme.radius.md,
+    overflow: 'hidden',
+    borderWidth: 1,
+    borderColor: theme.colors.borderSoft,
+  },
+  playButtonCircle: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: 'rgba(255,255,255,0.12)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginHorizontal: 10,
+  },
+  playIcon: {
+    color: '#fff',
+    fontSize: 16,
+  },
+  mediaTextWrapper: {
+    flex: 1,
+    paddingVertical: 10,
+    paddingRight: 10,
+  },
+  mediaTitle: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: '#fff',
+    marginBottom: 2,
+  },
+  mediaUrlText: {
+    fontSize: 11,
+    color: theme.colors.textMuted,
+  },
+  audioPreview: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: theme.colors.surface,
+    borderRadius: theme.radius.md,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+    borderWidth: 1,
+    borderColor: theme.colors.borderSoft,
+  },
+  audioIconCircle: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: theme.colors.primarySoft,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginRight: 10,
+  },
+  audioBarWrapper: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginVertical: 4,
+  },
+  audioBarFilled: {
+    flex: 2,
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: theme.colors.primary,
+    marginRight: 4,
+  },
+  audioBarEmpty: {
+    flex: 1,
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: theme.colors.borderSoft,
+  },
   bottomBar: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    padding: 15,
-    backgroundColor: '#fff',
-    borderTopWidth: 1,
-    borderColor: '#ddd',
+    paddingHorizontal: theme.spacing.lg,
+    paddingBottom: theme.spacing.lg,
   },
-  addToCart: {
+  secondaryBtn: {
     flex: 1,
-    backgroundColor: '#333',
-    padding: 15,
-    borderRadius: 10,
-    marginRight: 10,
+    borderRadius: theme.radius.lg,
+    borderWidth: 1,
+    borderColor: theme.colors.borderSoft,
+    paddingVertical: 12,
+    marginRight: theme.spacing.sm,
+    alignItems: 'center',
+    backgroundColor: theme.colors.surface,
   },
-  buyNow: {
+  secondaryBtnText: {
+    color: theme.colors.text,
+    fontWeight: '600',
+    fontSize: 14,
+  },
+  primaryBtn: {
     flex: 1,
-    backgroundColor: '#e63946',
-    padding: 15,
-    borderRadius: 10,
+    borderRadius: theme.radius.lg,
+    paddingVertical: 12,
+    alignItems: 'center',
+    backgroundColor: theme.colors.primary,
   },
-  btnText: {
-    textAlign: 'center',
+  primaryBtnText: {
     color: '#fff',
-    fontWeight: 'bold',
-    fontSize: 16,
+    fontWeight: '700',
+    fontSize: 14,
   },
 });

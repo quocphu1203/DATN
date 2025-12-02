@@ -8,6 +8,8 @@ import HomeScreen from '../screens/HomeScreen';
 import LoginScreen from '../screens/LoginScreen';
 import RegisterScreen from '../screens/RegisterScreen';
 import ProductDetail from '../screens/ProductDetail';
+import AddProductScreen from '../screens/AddProductScreen';
+import MyProductsScreen from '../screens/MyProductsScreen';
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
 
@@ -34,6 +36,8 @@ const AppNavigator = () => {
           <>
             <Stack.Screen name="Home" component={HomeScreen} />
             <Stack.Screen name="ProductDetail" component={ProductDetail} />
+            <Stack.Screen name="AddProduct" component={AddProductScreen} />
+            <Stack.Screen name="MyProducts" component={MyProductsScreen} />
           </>
         ) : (
           // User is NOT signed in
