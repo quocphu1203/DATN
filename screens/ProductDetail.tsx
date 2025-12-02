@@ -148,16 +148,23 @@ const ProductDetail: React.FC<ProductDetailProps> = ({ route, navigation }) => {
         ) : null}
       </View>
 
-      {/* REVIEWS LIST */}
+      {/* REVIEWS LIST (tiêu biểu) */}
       <View style={styles.reviewSection}>
         <View style={styles.reviewHeaderRow}>
-          <Text style={styles.reviewTitle}>Đánh giá từ cộng đồng</Text>
-          <Text style={styles.reviewSubtitle}>
-            {mockReviews.length} đánh giá gần đây
-          </Text>
+          <View>
+            <Text style={styles.reviewTitle}>Đánh giá tiêu biểu</Text>
+            <Text style={styles.reviewSubtitle}>
+              {mockReviews.length} đánh giá gần đây
+            </Text>
+          </View>
+          <TouchableOpacity
+            onPress={() => navigation.navigate('ProductReviews', { product })}
+          >
+            <Text style={styles.seeAllText}>Xem tất cả</Text>
+          </TouchableOpacity>
         </View>
 
-        {mockReviews.map(review => {
+        {mockReviews.slice(0, 2).map(review => {
           const isVideo =
             review.mediaUrl &&
             (review.mediaUrl.endsWith('.mp4') ||
@@ -238,7 +245,10 @@ const ProductDetail: React.FC<ProductDetailProps> = ({ route, navigation }) => {
         <TouchableOpacity style={styles.secondaryBtn}>
           <Text style={styles.secondaryBtnText}>Thêm vào wish-list</Text>
         </TouchableOpacity>
-        <TouchableOpacity style={styles.primaryBtn}>
+        <TouchableOpacity
+          style={styles.primaryBtn}
+          onPress={() => navigation.navigate('ProductReviews', { product })}
+        >
           <Text style={styles.primaryBtnText}>Viết đánh giá</Text>
         </TouchableOpacity>
       </View>
@@ -388,6 +398,9 @@ const styles = StyleSheet.create({
   },
   reviewHeaderRow: {
     marginBottom: theme.spacing.md,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
   },
   reviewTitle: {
     fontSize: 16,
@@ -398,6 +411,11 @@ const styles = StyleSheet.create({
     marginTop: 4,
     fontSize: 12,
     color: theme.colors.textMuted,
+  },
+  seeAllText: {
+    fontSize: 12,
+    color: theme.colors.accent,
+    fontWeight: '600',
   },
   reviewCard: {
     backgroundColor: theme.colors.surface,

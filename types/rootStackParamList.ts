@@ -7,4 +7,5 @@ export type RootStackParamList = {
   ProductDetail: { product: Product };
   AddProduct: undefined;
   MyProducts: undefined;
+  ProductReviews: { product: Product };
 };
