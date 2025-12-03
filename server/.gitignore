@@ -10,10 +10,14 @@ ENV/
 .venv
 
 # Model files (có thể rất lớn)
-*.h5
-*.pkl
-*.pth
-*.pt
+# Nếu muốn push model files lên git, comment các dòng dưới:
+# *.h5
+# *.pkl
+# *.pth
+# *.pt
+
+# Hoặc chỉ ignore models/ nếu không muốn push:
+# models/
 
 # IDE
 .vscode/
