@@ -12,3 +12,13 @@ export interface Product {
   // Danh sách nhiều ảnh
   images?: string[];
 }
+
+export interface AddProductParams {
+  userId: string;
+  name: string;
+  description: string;
+  productUrl?: string | null;
+  price?: string | null;
+  thumbImage?: { uri: string } | null;
+  images?: { uri: string }[];
+}

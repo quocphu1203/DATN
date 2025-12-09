@@ -10,10 +10,10 @@ import {
   Alert,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import database from '@react-native-firebase/database';
 import { useAuth } from '../contexts/AuthContext';
 import { Product } from '../types/product';
 import { theme } from '../theme';
+import { deleteProduct, subscribeUserProducts } from '../api/products';
 
 const MyProductsScreen: React.FC<any> = ({ navigation }) => {
   const { user } = useAuth();
@@ -26,23 +26,19 @@ const MyProductsScreen: React.FC<any> = ({ navigation }) => {
       return;
     }
 
-    const ref = database().ref(`userProducts/${user.uid}`);
+    const unsubscribe = subscribeUserProducts(
+      user.uid,
+      products => {
+        setProducts(products);
+        setLoading(false);
+      },
+      error => {
+        setLoading(false);
+        Alert.alert('Lỗi', error.message);
+      },
+    );
 
-    const onValueChange = ref.on('value', snapshot => {
-      const data = snapshot.val() || {};
-      const list: Product[] = Object.keys(data).map(key => ({
-        id: key,
-        ...data[key],
-      }));
-      // Sắp xếp mới nhất lên trước theo createdAt nếu có
-      list.sort((a: any, b: any) => (b.createdAt || 0) - (a.createdAt || 0));
-      setProducts(list);
-      setLoading(false);
-    });
-
-    return () => {
-      ref.off('value', onValueChange);
-    };
+    return unsubscribe;
   }, [user]);
 
   const handleDelete = (productId: string) => {
@@ -56,10 +52,7 @@ const MyProductsScreen: React.FC<any> = ({ navigation }) => {
         style: 'destructive',
         onPress: async () => {
           try {
-            await database()
-              .ref(`userProducts/${user.uid}/${productId}`)
-              .remove();
-            await database().ref(`products/${productId}`).remove();
+            await deleteProduct(productId);
           } catch (error: any) {
             Alert.alert('Lỗi', error.message || 'Không thể xoá sản phẩm');
           }
@@ -90,9 +83,7 @@ const MyProductsScreen: React.FC<any> = ({ navigation }) => {
           <Text style={styles.name} numberOfLines={1}>
             {item.name}
           </Text>
-          {item.price ? (
-            <Text style={styles.price}>{item.price}</Text>
-          ) : null}
+          {item.price ? <Text style={styles.price}>{item.price}</Text> : null}
           {item.description ? (
             <Text style={styles.description} numberOfLines={2}>
               {item.description}
@@ -269,5 +260,3 @@ const styles = StyleSheet.create({
     fontSize: 14,
   },
 });
-
-

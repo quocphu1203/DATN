@@ -9,14 +9,14 @@ import {
   Image,
   ActivityIndicator,
   Alert,
+  ToastAndroid,
+  Platform,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import database from '@react-native-firebase/database';
-import storage from '@react-native-firebase/storage';
 import { launchImageLibrary } from 'react-native-image-picker';
 import { useAuth } from '../contexts/AuthContext';
-import { Product } from '../types/product';
 import { theme } from '../theme';
+import { addProduct } from '../api/products';
 
 const AddProductScreen: React.FC<any> = ({ navigation }) => {
   const { user } = useAuth();
@@ -81,56 +81,20 @@ const AddProductScreen: React.FC<any> = ({ navigation }) => {
 
     setLoading(true);
     try {
-      // Tạo key sản phẩm mới
-      const productRef = database().ref('products').push();
-      const productId = productRef.key as string;
-
-      // Upload thumbnail
-      let thumbUrl: string | null = null;
-      if (thumbImage?.uri) {
-        const thumbFileName = `${user.uid}_${productId}_thumb.jpg`;
-        const thumbRef = storage().ref(
-          `productThumbnails/${productId}/${thumbFileName}`,
-        );
-        await thumbRef.putFile(thumbImage.uri);
-        thumbUrl = await thumbRef.getDownloadURL();
-      }
-
-      // Upload danh sách ảnh sản phẩm
-      const uploadedUrls: string[] = [];
-      for (let i = 0; i < images.length; i++) {
-        const img = images[i];
-        const fileName = `${user.uid}_${productId}_${i}.jpg`;
-        const storageRef = storage().ref(
-          `productImages/${productId}/${fileName}`,
-        );
-        await storageRef.putFile(img.uri);
-        const url = await storageRef.getDownloadURL();
-        uploadedUrls.push(url);
-      }
-
-      const firstImageUrl = thumbUrl || uploadedUrls[0] || null;
-
-      const productData: Product = {
-        id: productId,
+      await addProduct({
+        userId: user.uid,
         name,
         description,
-        productUrl: productUrl || null,
-        price: price || null,
-        imageUrl: firstImageUrl,
-        images: uploadedUrls,
-        ownerId: user.uid,
-        createdAt: Date.now(),
-      };
+        productUrl,
+        price,
+        thumbImage,
+        images,
+      });
 
-      // Lưu vào danh sách sản phẩm chung
-      await productRef.set(productData);
-      // Lưu vào danh sách sản phẩm riêng của user
-      await database()
-        .ref(`userProducts/${user.uid}/${productId}`)
-        .set(productData);
+      Platform.OS === 'android'
+        ? ToastAndroid.show('Thêm sản phẩm thành cong', ToastAndroid.SHORT)
+        : Alert.alert('Thành công', 'Thêm sản phẩm thành cong.');
 
-      Alert.alert('Thành công', 'Thêm sản phẩm thành công!');
       setName('');
       setDescription('');
       setProductUrl('');
@@ -205,9 +169,7 @@ const AddProductScreen: React.FC<any> = ({ navigation }) => {
                     <TouchableOpacity
                       style={styles.removeBadgeSmall}
                       onPress={() =>
-                        setImages(prev =>
-                          prev.filter((_, i) => i !== index),
-                        )
+                        setImages(prev => prev.filter((_, i) => i !== index))
                       }
                     >
                       <Text style={styles.removeText}>✕</Text>
@@ -227,7 +189,9 @@ const AddProductScreen: React.FC<any> = ({ navigation }) => {
             onPress={handlePickImages}
           >
             <Text style={styles.secondaryButtonText}>
-              {images.length > 0 ? 'Chọn lại ảnh sản phẩm' : 'Chọn ảnh sản phẩm'}
+              {images.length > 0
+                ? 'Chọn lại ảnh sản phẩm'
+                : 'Chọn ảnh sản phẩm'}
             </Text>
           </TouchableOpacity>
         </View>
@@ -435,5 +399,3 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
   },
 });
-
-

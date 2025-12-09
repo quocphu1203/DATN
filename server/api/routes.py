@@ -8,6 +8,13 @@ from utils.model_loader import get_model, get_tokenizer, get_max_len
 
 router = APIRouter()
 
+# router hello world
+
+
+@router.get("/hello")
+async def hello_world():
+    return {"message": "Hello, World!"}
+
 
 @router.get("/")
 async def root():
@@ -20,7 +27,7 @@ async def root():
         model_loaded = False
         tokenizer_loaded = False
         max_len = None
-    
+
     return {
         "message": "Sentiment Analysis API",
         "status": "running",
@@ -48,4 +55,3 @@ async def predict_multiple_reviews(request: ReviewsRequest):
         return ReviewsResponse(results=results)
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
-

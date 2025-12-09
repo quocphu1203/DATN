@@ -7,12 +7,18 @@ import {
   TextInput,
   ScrollView,
   Alert,
+  Platform,
+  ToastAndroid,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { RouteProp } from '@react-navigation/native';
 import { RootStackParamList } from '../types/rootStackParamList';
 import { theme } from '../theme';
 import { launchCamera, launchImageLibrary } from 'react-native-image-picker';
+import { mockReviews } from '../mock/data';
+import { useAuth } from '../contexts/AuthContext';
+import { addReview, listenReviewsByProduct } from '../api/review';
+import { Review } from '../types/review';
 
 type ProductReviewsRouteProp = RouteProp<RootStackParamList, 'ProductReviews'>;
 
@@ -21,72 +27,52 @@ interface ProductReviewsScreenProps {
   navigation: any;
 }
 
-interface Review {
-  id: string;
-  userName: string;
-  rating: number;
-  content: string;
-  mediaUrl?: string;
-}
-
 const ProductReviewsScreen: React.FC<ProductReviewsScreenProps> = ({
   route,
   navigation,
 }) => {
   const { product } = route.params;
+  const { user } = useAuth();
 
+  const [reviews, setReviews] = useState<Review[]>([]);
   const [content, setContent] = useState('');
   const [mediaUrl, setMediaUrl] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
-  const mockReviews: Review[] = [
-    {
-      id: '1',
-      userName: 'Yuki',
-      rating: 5,
-      content:
-        'Figure chi tiết rất đẹp, màu sơn chuẩn như trong anime. Đóng gói chắc chắn.',
-      mediaUrl: 'https://example.com/review-yuki.mp4',
-    },
-    {
-      id: '2',
-      userName: 'Kazu',
-      rating: 4.5,
-      content:
-        'Chất lượng nhựa tốt, khớp đứng vững. Tuy nhiên base hơi đơn giản.',
-      mediaUrl: 'https://example.com/review-kazu-audio.mp3',
-    },
-    {
-      id: '3',
-      userName: 'Miku',
-      rating: 4,
-      content:
-        'Tổng thể ổn, phù hợp giá tiền. Nếu có thêm effect part thì sẽ hoàn hảo.',
-    },
-    {
-      id: '4',
-      userName: 'Ren',
-      rating: 5,
-      content: 'Shop giao nhanh, đóng gói cẩn thận. Rất đáng tiền!',
-    },
-  ];
+  React.useEffect(() => {
+    listenReviewsByProduct(product.id, setReviews);
+  }, [product.id]);
 
-  const handleSubmitReview = () => {
+  const handleSubmitReview = async () => {
     if (!content.trim()) {
       Alert.alert('Lỗi', 'Vui lòng nhập nội dung đánh giá.');
       return;
     }
+
+    if (!user) {
+      Alert.alert('Thông báo', 'Bạn cần đăng nhập để đánh giá.');
+      return;
+    }
     setSubmitting(true);
 
-    setTimeout(() => {
-      setSubmitting(false);
-      setContent('');
-      setMediaUrl('');
-      Alert.alert(
-        'Demo',
-        'Đây mới chỉ là giao diện, đánh giá chưa được lưu lên server.',
-      );
-    }, 800);
+    await addReview(product.id, {
+      productId: product.id, // có cũng được, sẽ bị override
+      userId: user.uid,
+      userName: user.displayName ?? 'Ẩn danh',
+      rating: 5,
+      content,
+      mediaUrl: mediaUrl || undefined,
+    });
+
+    setSubmitting(false);
+    setContent('');
+    setMediaUrl('');
+
+    Platform.OS === 'android'
+      ? ToastAndroid.show('Đánh giá thành công', ToastAndroid.SHORT)
+      : Alert.alert('Thành công', 'Đánh giá thành công.');
+
+    navigation.goBack();
   };
 
   const handlePickVideoFromLibrary = async () => {
@@ -205,7 +191,7 @@ const ProductReviewsScreen: React.FC<ProductReviewsScreenProps> = ({
 
         {/* LIST REVIEWS */}
         <Text style={styles.sectionTitle}>Tất cả đánh giá</Text>
-        {mockReviews.map(review => (
+        {reviews.map(review => (
           <View key={review.id} style={styles.reviewCard}>
             <View style={styles.reviewHeader}>
               <View style={styles.avatar}>
@@ -527,5 +513,3 @@ const styles = StyleSheet.create({
     fontSize: 14,
   },
 });
-
-

@@ -1,4 +1,6 @@
-const categories = [
+import { Review } from '../types/review';
+
+export const categories = [
   {
     id: 1,
     name: 'Figure',
@@ -23,7 +25,7 @@ const categories = [
   },
 ];
 
-const products = [
+export const products = [
   {
     id: 1,
     name: 'Luffy Gear 5 Figure',
@@ -52,4 +54,28 @@ const products = [
   },
 ];
 
-export { categories, products };
+export const mockReviews: Review[] = [
+  {
+    id: '1',
+    userName: 'Yuki',
+    rating: 5,
+    content:
+      'Figure chi tiết rất đẹp, màu sơn chuẩn như trong anime. Đóng gói chắc chắn.',
+    mediaUrl: 'https://example.com/review-yuki.mp4',
+  },
+  {
+    id: '2',
+    userName: 'Kazu',
+    rating: 4.5,
+    content:
+      'Chất lượng nhựa tốt, khớp đứng vững. Tuy nhiên base hơi đơn giản.',
+    mediaUrl: 'https://example.com/review-kazu-audio.mp3',
+  },
+  {
+    id: '3',
+    userName: 'Miku',
+    rating: 4,
+    content:
+      'Tổng thể ổn, phù hợp giá tiền. Nếu có thêm effect part thì sẽ hoàn hảo.',
+  },
+];

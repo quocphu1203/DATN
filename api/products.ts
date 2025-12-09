@@ -1,0 +1,90 @@
+import database from '@react-native-firebase/database';
+import { AddProductParams, Product } from '../types/product';
+import storage from '@react-native-firebase/storage';
+
+export const subscribeUserProducts = (
+  userId: string,
+  onChange: (products: Product[]) => void,
+  onError?: (error: any) => void,
+) => {
+  // get all products of user from firebase products table with ownerId = user.uid
+  const productsRef = database()
+    .ref(`products`)
+    .orderByChild('ownerId')
+    .equalTo(userId);
+  productsRef.on(
+    'value',
+    snapshot => {
+      const products = snapshot.val() || {};
+      const list: Product[] = Object.keys(products).map(key => ({
+        id: key,
+        ...products[key],
+      }));
+      list.sort((a: any, b: any) => (b.createdAt || 0) - (a.createdAt || 0));
+
+      onChange(list);
+    },
+    error => {
+      if (onError) {
+        onError(error);
+      }
+    },
+  );
+  return () => productsRef.off('value');
+};
+
+export const addProduct = async ({
+  userId,
+  name,
+  description,
+  productUrl = null,
+  price = null,
+  thumbImage,
+  images = [],
+}: AddProductParams): Promise<Product> => {
+  // 1️⃣ Tạo productId
+  const productRef = database().ref('products').push();
+  const productId = productRef.key as string;
+
+  // 2️⃣ Upload thumbnail
+  let thumbUrl: string | null = null;
+  if (thumbImage?.uri) {
+    const fileName = `${userId}_${productId}_thumb.jpg`;
+    const ref = storage().ref(`productThumbnails/${productId}/${fileName}`);
+    await ref.putFile(thumbImage.uri);
+    thumbUrl = await ref.getDownloadURL();
+  }
+
+  // 3️⃣ Upload images
+  const uploadedUrls: string[] = [];
+  for (let i = 0; i < images.length; i++) {
+    const fileName = `${userId}_${productId}_${i}.jpg`;
+    const ref = storage().ref(`productImages/${productId}/${fileName}`);
+    await ref.putFile(images[i].uri);
+    const url = await ref.getDownloadURL();
+    uploadedUrls.push(url);
+  }
+
+  const firstImageUrl = thumbUrl || uploadedUrls[0] || null;
+
+  // 4️⃣ Tạo object product
+  const productData: Product = {
+    id: productId,
+    name,
+    description,
+    productUrl,
+    price,
+    imageUrl: firstImageUrl,
+    images: uploadedUrls,
+    ownerId: userId,
+    createdAt: Date.now(),
+  };
+
+  // 5️⃣ Lưu DB
+  await productRef.set(productData);
+
+  return productData;
+};
+
+export const deleteProduct = (productId: string) =>
+  database().ref(`products/${productId}`).remove();
