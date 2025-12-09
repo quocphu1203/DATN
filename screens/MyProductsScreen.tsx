@@ -28,8 +28,8 @@ const MyProductsScreen: React.FC<any> = ({ navigation }) => {
 
     const unsubscribe = subscribeUserProducts(
       user.uid,
-      products => {
-        setProducts(products);
+      userProducts => {
+        setProducts(userProducts);
         setLoading(false);
       },
       error => {
@@ -84,6 +84,9 @@ const MyProductsScreen: React.FC<any> = ({ navigation }) => {
             {item.name}
           </Text>
           {item.price ? <Text style={styles.price}>{item.price}</Text> : null}
+          {item.categoryName ? (
+            <Text style={styles.category}>{item.categoryName}</Text>
+          ) : null}
           {item.description ? (
             <Text style={styles.description} numberOfLines={2}>
               {item.description}
@@ -218,6 +221,12 @@ const styles = StyleSheet.create({
     marginTop: 4,
     fontSize: 12,
     color: theme.colors.textMuted,
+  },
+  category: {
+    marginTop: 4,
+    fontSize: 12,
+    color: theme.colors.primary,
+    fontWeight: '600',
   },
   metaRow: {
     flexDirection: 'row',

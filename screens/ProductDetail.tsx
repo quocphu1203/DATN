@@ -21,6 +21,14 @@ const ProductDetail: React.FC<ProductDetailProps> = ({ route, navigation }) => {
   const { product } = route.params;
 
   const [reviews, setReviews] = useState<Review[]>([]);
+  const stats = React.useMemo(() => {
+    if (!reviews.length) {
+      return { avg: 0, total: 0 };
+    }
+    const total = reviews.length;
+    const sum = reviews.reduce((acc, cur) => acc + (cur.rating || 0), 0);
+    return { avg: sum / total, total };
+  }, [reviews]);
 
   const thumb = product.imageUrl;
   const images = product.images || [];
@@ -62,7 +70,9 @@ const ProductDetail: React.FC<ProductDetailProps> = ({ route, navigation }) => {
         />
         <View style={styles.heroOverlayBottom}>
           <View style={styles.ratingChip}>
-            <Text style={styles.ratingChipText}>★ 4.8</Text>
+            <Text style={styles.ratingChipText}>
+              ★ {stats.total ? stats.avg.toFixed(1) : '—'}
+            </Text>
           </View>
           <View style={styles.categoryChip}>
             <Text style={styles.categoryChipText}>Figure</Text>
@@ -98,11 +108,13 @@ const ProductDetail: React.FC<ProductDetailProps> = ({ route, navigation }) => {
         <View style={styles.metaRow}>
           <View style={styles.metaPill}>
             <Text style={styles.metaPillLabel}>Điểm trung bình</Text>
-            <Text style={styles.metaPillValue}>4.8 / 5</Text>
+            <Text style={styles.metaPillValue}>
+              {stats.total ? `${stats.avg.toFixed(1)} / 5` : '—'}
+            </Text>
           </View>
           <View style={styles.metaPill}>
             <Text style={styles.metaPillLabel}>Số lượt đánh giá</Text>
-            <Text style={styles.metaPillValue}>128</Text>
+            <Text style={styles.metaPillValue}>{stats.total}</Text>
           </View>
         </View>
 

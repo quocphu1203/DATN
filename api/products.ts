@@ -39,6 +39,8 @@ export const addProduct = async ({
   description,
   productUrl = null,
   price = null,
+  categoryId = null,
+  categoryName = null,
   thumbImage,
   images = [],
 }: AddProductParams): Promise<Product> => {
@@ -74,6 +76,8 @@ export const addProduct = async ({
     description,
     productUrl,
     price,
+    categoryId,
+    categoryName,
     imageUrl: firstImageUrl,
     images: uploadedUrls,
     ownerId: userId,

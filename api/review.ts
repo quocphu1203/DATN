@@ -8,6 +8,16 @@ import {
 import { Review } from '../types/review';
 import analyzeSentiment from './sentiment';
 
+const convertSentimentScoreToStars = (score?: number) => {
+  if (typeof score !== 'number' || Number.isNaN(score)) {
+    return undefined;
+  }
+
+  // Sentiment server trả về 0-1, map lên thang sao 0-5 (làm tròn 0.1)
+  const clamped = Math.max(0, Math.min(1, score));
+  return parseFloat((clamped * 5).toFixed(1));
+};
+
 export async function addReview(
   productId: string,
   review: Omit<Review, 'id' | 'createdAt' | 'sentiment' | 'sentimentScore'>,
@@ -33,6 +43,9 @@ export async function addReview(
 
   const reviewData: Omit<Review, 'id'> = {
     ...review,
+    rating:
+      convertSentimentScoreToStars(sentimentData.sentimentScore) ??
+      review.rating,
     productId,
     ...sentimentData,
     createdAt: Date.now(),

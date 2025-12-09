@@ -15,7 +15,6 @@ import { RouteProp } from '@react-navigation/native';
 import { RootStackParamList } from '../types/rootStackParamList';
 import { theme } from '../theme';
 import { launchCamera, launchImageLibrary } from 'react-native-image-picker';
-import { mockReviews } from '../mock/data';
 import { useAuth } from '../contexts/AuthContext';
 import { addReview, listenReviewsByProduct } from '../api/review';
 import { Review } from '../types/review';
@@ -38,6 +37,32 @@ const ProductReviewsScreen: React.FC<ProductReviewsScreenProps> = ({
   const [content, setContent] = useState('');
   const [mediaUrl, setMediaUrl] = useState('');
   const [submitting, setSubmitting] = useState(false);
+
+  const stats = React.useMemo(() => {
+    if (!reviews.length) {
+      return {
+        avg: 0,
+        total: 0,
+        countHigh: 0,
+        countMid: 0,
+        countLow: 0,
+      };
+    }
+
+    const total = reviews.length;
+    const sum = reviews.reduce((acc, cur) => acc + (cur.rating || 0), 0);
+    const countHigh = reviews.filter(r => r.rating > 4).length;
+    const countMid = reviews.filter(r => r.rating >= 3 && r.rating <= 4).length;
+    const countLow = reviews.filter(r => r.rating < 3).length;
+
+    return {
+      avg: sum / total,
+      total,
+      countHigh,
+      countMid,
+      countLow,
+    };
+  }, [reviews]);
 
   React.useEffect(() => {
     listenReviewsByProduct(product.id, setReviews);
@@ -110,24 +135,76 @@ const ProductReviewsScreen: React.FC<ProductReviewsScreenProps> = ({
     );
   };
 
-  const renderRatingStars = (value: number, size: number = 20) => {
-    const rounded = Math.round(value);
+  const renderStatRow = (label: string, count: number) => {
+    const pct =
+      stats.total > 0
+        ? Math.round((count / Math.max(stats.total, 1)) * 100)
+        : 0;
+
     return (
-      <View style={styles.starRow}>
-        {Array.from({ length: 5 }).map((_, index) => (
-          <Text
-            key={index}
+      <View style={styles.summaryRow}>
+        <Text style={styles.summaryLabel}>{label}</Text>
+        <View style={styles.summaryBar}>
+          <View
             style={[
-              styles.starIcon,
-              {
-                fontSize: size,
-                opacity: index < rounded ? 1 : 0.25,
-              },
+              styles.summaryBarFill,
+              count ? styles.summaryBarFillVisible : null,
+              { width: `${pct}%` },
             ]}
-          >
-            ★
-          </Text>
-        ))}
+          />
+        </View>
+        <Text style={styles.summaryValue}>
+          {count} ({pct}%)
+        </Text>
+      </View>
+    );
+  };
+
+  const renderRatingStars = (value: number, size: number = 20) => {
+    const clamped = Math.max(0, Math.min(5, value));
+    const percent = (clamped / 5) * 100;
+    const starWidth = size * 5; // 5 ô sao, không khoảng trống
+    const starHeight = size + 4; // thêm 2px đệm để không cắt đầu/đáy
+
+    return (
+      <View
+        style={[styles.starWrapper, { width: starWidth, height: starHeight }]}
+      >
+        <View style={styles.starBaseRow}>
+          {Array.from({ length: 5 }).map((_, index) => (
+            <View
+              key={index}
+              style={[styles.starCell, { width: size, height: starHeight }]}
+            >
+              <Text
+                style={[
+                  styles.starIcon,
+                  styles.starIconDim,
+                  { fontSize: size, lineHeight: starHeight },
+                ]}
+              >
+                ★
+              </Text>
+            </View>
+          ))}
+        </View>
+        <View style={[styles.starFillRow, { width: `${percent}%` }]}>
+          {Array.from({ length: 5 }).map((_, index) => (
+            <View
+              key={index}
+              style={[styles.starCell, { width: size, height: starHeight }]}
+            >
+              <Text
+                style={[
+                  styles.starIcon,
+                  { fontSize: size, lineHeight: starHeight },
+                ]}
+              >
+                ★
+              </Text>
+            </View>
+          ))}
+        </View>
       </View>
     );
   };
@@ -160,32 +237,14 @@ const ProductReviewsScreen: React.FC<ProductReviewsScreenProps> = ({
         {/* SUMMARY */}
         <View style={styles.summaryCard}>
           <View style={styles.summaryLeft}>
-            <Text style={styles.summaryScore}>4.8</Text>
-            {renderRatingStars(4.8, 18)}
-            <Text style={styles.summaryCount}>128 đánh giá</Text>
+            <Text style={styles.summaryScore}>{stats.avg.toFixed(1)}</Text>
+            {renderRatingStars(stats.avg || 0, 18)}
+            <Text style={styles.summaryCount}>{stats.total} đánh giá</Text>
           </View>
           <View style={styles.summaryRight}>
-            <View style={styles.summaryRow}>
-              <Text style={styles.summaryLabel}>5★</Text>
-              <View style={styles.summaryBar}>
-                <View style={[styles.summaryBarFill, { flex: 4 }]} />
-                <View style={[styles.summaryBarEmpty, { flex: 1 }]} />
-              </View>
-            </View>
-            <View style={styles.summaryRow}>
-              <Text style={styles.summaryLabel}>4★</Text>
-              <View style={styles.summaryBar}>
-                <View style={[styles.summaryBarFill, { flex: 3 }]} />
-                <View style={[styles.summaryBarEmpty, { flex: 2 }]} />
-              </View>
-            </View>
-            <View style={styles.summaryRow}>
-              <Text style={styles.summaryLabel}>3★</Text>
-              <View style={styles.summaryBar}>
-                <View style={[styles.summaryBarFill, { flex: 1 }]} />
-                <View style={[styles.summaryBarEmpty, { flex: 4 }]} />
-              </View>
-            </View>
+            {renderStatRow('>4★', stats.countHigh)}
+            {renderStatRow('3-4★', stats.countMid)}
+            {renderStatRow('<3★', stats.countLow)}
           </View>
         </View>
 
@@ -328,60 +387,100 @@ const styles = StyleSheet.create({
     backgroundColor: theme.colors.surface,
     borderRadius: theme.radius.lg,
     padding: theme.spacing.md,
+    gap: theme.spacing.md,
     marginBottom: theme.spacing.lg,
     borderWidth: 1,
     borderColor: theme.colors.borderSoft,
+    shadowColor: '#000',
+    shadowOpacity: 0.08,
+    shadowRadius: 12,
+    shadowOffset: { width: 0, height: 6 },
+    elevation: 3,
   },
   summaryLeft: {
-    width: 90,
-    marginRight: theme.spacing.md,
+    width: 96,
+    alignItems: 'flex-start',
   },
   summaryScore: {
-    fontSize: 28,
+    fontSize: 30,
     fontWeight: '800',
     color: theme.colors.primary,
   },
   summaryCount: {
-    marginTop: 4,
+    marginTop: 6,
     fontSize: 11,
     color: theme.colors.textMuted,
   },
   summaryRight: {
     flex: 1,
     justifyContent: 'center',
-    rowGap: 6,
+    rowGap: 10,
   },
   summaryRow: {
     flexDirection: 'row',
     alignItems: 'center',
+    columnGap: 8,
   },
   summaryLabel: {
-    width: 26,
+    width: 36,
     fontSize: 12,
     color: theme.colors.text,
+    fontWeight: '600',
   },
   summaryBar: {
     flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
+    height: 8,
+    borderRadius: 999,
+    backgroundColor: theme.colors.borderSoft,
+    overflow: 'hidden',
+    position: 'relative',
   },
   summaryBarFill: {
-    height: 5,
-    borderRadius: 3,
+    height: '100%',
     backgroundColor: theme.colors.primary,
+    borderRadius: 999,
+    position: 'absolute',
+    left: 0,
+    top: 0,
   },
-  summaryBarEmpty: {
-    height: 5,
-    borderRadius: 3,
-    backgroundColor: theme.colors.borderSoft,
+  summaryBarFillVisible: {
+    minWidth: 6,
   },
-  starRow: {
+  summaryValue: {
+    width: 64,
+    textAlign: 'right',
+    fontSize: 11,
+    color: theme.colors.textMuted,
+    fontWeight: '600',
+  },
+  starWrapper: {
+    justifyContent: 'center',
+    position: 'relative',
+  },
+  starCell: {
+    justifyContent: 'center',
+    alignItems: 'center',
+    overflow: 'hidden',
+  },
+  starBaseRow: {
     flexDirection: 'row',
-    marginTop: 2,
+    position: 'absolute',
+    top: 0,
+    left: 0,
+  },
+  starFillRow: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    flexDirection: 'row',
+    overflow: 'hidden',
   },
   starIcon: {
     color: theme.colors.primary,
-    marginRight: 2,
+    marginRight: 0,
+  },
+  starIconDim: {
+    opacity: 0.2,
   },
   sectionTitle: {
     marginTop: theme.spacing.md,

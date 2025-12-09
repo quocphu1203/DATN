@@ -11,9 +11,11 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAuth } from '../contexts/AuthContext';
 import database from '@react-native-firebase/database';
-import { categories } from '../mock/data';
 import { Product } from '../types/product';
 import { theme } from '../theme';
+import { Review } from '../types/review';
+import { Category } from '../types/category';
+import { getCategories } from '../api/categories';
 
 interface HomeScreenProps {
   navigation: any;
@@ -23,6 +25,16 @@ const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
   const { user, signOut } = useAuth();
   const [products, setProducts] = useState<Product[]>([]);
   const [loadingProducts, setLoadingProducts] = useState(true);
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [reviewStats, setReviewStats] = useState<
+    Record<
+      string,
+      {
+        avg: number;
+        total: number;
+      }
+    >
+  >({});
 
   const handleSignOut = async () => {
     Alert.alert('Đăng xuất', 'Bạn có chắc chắn muốn đăng xuất?', [
@@ -63,6 +75,42 @@ const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
     };
   }, []);
 
+  useEffect(() => {
+    const fetchCategories = async () => {
+      try {
+        const list = await getCategories();
+        setCategories(list);
+      } catch (error: any) {
+        console.log('Load categories error', error?.message);
+      }
+    };
+
+    fetchCategories();
+  }, []);
+
+  useEffect(() => {
+    // Lắng nghe tất cả reviews để tính nhanh avg/count cho từng product
+    const ref = database().ref('reviews');
+    const onValueChange = ref.on('value', snapshot => {
+      const data = snapshot.val() || {};
+      const stats: Record<string, { avg: number; total: number }> = {};
+
+      Object.entries<any>(data).forEach(([productId, reviews]) => {
+        const list: Review[] = Object.values(reviews || {});
+        if (!list.length) return;
+        const total = list.length;
+        const sum = list.reduce((acc, cur: any) => acc + (cur.rating || 0), 0);
+        stats[productId] = { avg: sum / total, total };
+      });
+
+      setReviewStats(stats);
+    });
+
+    return () => {
+      ref.off('value', onValueChange);
+    };
+  }, []);
+
   return (
     <SafeAreaView style={styles.container}>
       <ScrollView
@@ -73,7 +121,9 @@ const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
         <View style={styles.header}>
           <View>
             <Text style={styles.logo}>Anime Merch</Text>
-            <Text style={styles.logoSubtitle}>Cộng đồng review figure & merch</Text>
+            <Text style={styles.logoSubtitle}>
+              Cộng đồng review figure & merch
+            </Text>
           </View>
 
           <View style={styles.headerRight}>
@@ -131,15 +181,17 @@ const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
         {/* PRODUCT LIST */}
         <View style={styles.sectionHeaderRow}>
           <Text style={styles.sectionTitle}>Top anime merch</Text>
-          <Text style={styles.sectionSubtitle}>Dựa trên đánh giá cộng đồng</Text>
+          <Text style={styles.sectionSubtitle}>
+            Dựa trên đánh giá cộng đồng
+          </Text>
         </View>
 
         {loadingProducts ? (
-          <View style={{ alignItems: 'center', paddingVertical: 20 }}>
+          <View style={styles.loadingPlaceholder}>
             <Text style={styles.loadingText}>Đang tải sản phẩm...</Text>
           </View>
         ) : products.length === 0 ? (
-          <View style={{ alignItems: 'center', paddingVertical: 20 }}>
+          <View style={styles.loadingPlaceholder}>
             <Text style={styles.loadingText}>
               Chưa có sản phẩm nào. Hãy là người đầu tiên chia sẻ merch của bạn!
             </Text>
@@ -160,8 +212,8 @@ const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
                       ? { uri: item.images[0] }
                       : item.imageUrl
                       ? { uri: item.imageUrl }
-                      : item.img
-                      ? item.img
+                      : item.images
+                      ? { uri: item.images[0] }
                       : {
                           uri: 'https://placehold.co/400x400.png?text=No+Image',
                         }
@@ -176,9 +228,21 @@ const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
                   {item.price ? (
                     <Text style={styles.productPrice}>{item.price}</Text>
                   ) : null}
+                  {item.categoryName ? (
+                    <Text style={styles.productCategory}>
+                      {item.categoryName}
+                    </Text>
+                  ) : null}
                   <View style={styles.ratingRow}>
-                    <Text style={styles.ratingBadge}>★ 4.8</Text>
-                    <Text style={styles.ratingText}>128 đánh giá</Text>
+                    <Text style={styles.ratingBadge}>
+                      ★{' '}
+                      {reviewStats[item.id]
+                        ? reviewStats[item.id].avg.toFixed(1)
+                        : '—'}
+                    </Text>
+                    <Text style={styles.ratingText}>
+                      {reviewStats[item.id]?.total ?? 0} đánh giá
+                    </Text>
                   </View>
                 </View>
               </TouchableOpacity>
@@ -342,6 +406,11 @@ const styles = StyleSheet.create({
     marginTop: 4,
     fontSize: 13,
   },
+  productCategory: {
+    marginTop: 4,
+    color: theme.colors.textMuted,
+    fontSize: 12,
+  },
 
   ratingRow: {
     flexDirection: 'row',
@@ -366,6 +435,10 @@ const styles = StyleSheet.create({
   loadingText: {
     color: theme.colors.textMuted,
     textAlign: 'center',
+  },
+  loadingPlaceholder: {
+    alignItems: 'center',
+    paddingVertical: 20,
   },
 });
 
