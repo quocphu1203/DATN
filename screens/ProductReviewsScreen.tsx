@@ -16,7 +16,12 @@ import { RootStackParamList } from '../types/rootStackParamList';
 import { theme } from '../theme';
 import { launchCamera, launchImageLibrary } from 'react-native-image-picker';
 import { useAuth } from '../contexts/AuthContext';
-import { addReview, listenReviewsByProduct } from '../api/review';
+import {
+  addReview,
+  deleteReview,
+  listenReviewsByProduct,
+  updateReview,
+} from '../api/review';
 import { Review } from '../types/review';
 
 type ProductReviewsRouteProp = RouteProp<RootStackParamList, 'ProductReviews'>;
@@ -37,6 +42,8 @@ const ProductReviewsScreen: React.FC<ProductReviewsScreenProps> = ({
   const [content, setContent] = useState('');
   const [mediaUrl, setMediaUrl] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [editingReviewId, setEditingReviewId] = useState<string | null>(null);
+  const [openMenuReviewId, setOpenMenuReviewId] = useState<string | null>(null);
 
   const stats = React.useMemo(() => {
     if (!reviews.length) {
@@ -65,7 +72,10 @@ const ProductReviewsScreen: React.FC<ProductReviewsScreenProps> = ({
   }, [reviews]);
 
   React.useEffect(() => {
-    listenReviewsByProduct(product.id, setReviews);
+    const unsubscribe = listenReviewsByProduct(product.id, setReviews);
+    return () => {
+      typeof unsubscribe === 'function' && unsubscribe();
+    };
   }, [product.id]);
 
   const handleSubmitReview = async () => {
@@ -80,24 +90,75 @@ const ProductReviewsScreen: React.FC<ProductReviewsScreenProps> = ({
     }
     setSubmitting(true);
 
-    await addReview(product.id, {
-      productId: product.id, // có cũng được, sẽ bị override
-      userId: user.uid,
-      userName: user.displayName ?? 'Ẩn danh',
-      rating: 5,
-      content,
-      mediaUrl: mediaUrl || undefined,
-    });
+    try {
+      if (editingReviewId) {
+        await updateReview(product.id, editingReviewId, {
+          content,
+          mediaUrl: mediaUrl || undefined,
+        });
+      } else {
+        await addReview(product.id, {
+          productId: product.id, // có cũng được, sẽ bị override
+          userId: user.uid,
+          userName: user.displayName ?? 'Ẩn danh',
+          rating: 5,
+          content,
+          mediaUrl: mediaUrl || undefined,
+        });
+      }
 
-    setSubmitting(false);
-    setContent('');
-    setMediaUrl('');
+      setContent('');
+      setMediaUrl('');
+      setEditingReviewId(null);
 
-    Platform.OS === 'android'
-      ? ToastAndroid.show('Đánh giá thành công', ToastAndroid.SHORT)
-      : Alert.alert('Thành công', 'Đánh giá thành công.');
+      Platform.OS === 'android'
+        ? ToastAndroid.show(
+            editingReviewId ? 'Cập nhật thành công' : 'Đánh giá thành công',
+            ToastAndroid.SHORT,
+          )
+        : Alert.alert(
+            'Thành công',
+            editingReviewId
+              ? 'Cập nhật đánh giá thành công.'
+              : 'Đánh giá thành công.',
+          );
 
-    navigation.goBack();
+      navigation.goBack();
+    } catch (error: any) {
+      Alert.alert('Lỗi', error?.message || 'Không thể gửi đánh giá.');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleEdit = (review: Review) => {
+    setEditingReviewId(review.id);
+    setContent(review.content);
+    setMediaUrl(review.mediaUrl || '');
+    setOpenMenuReviewId(null);
+  };
+
+  const handleDelete = (review: Review) => {
+    setOpenMenuReviewId(null);
+    Alert.alert('Xoá đánh giá', 'Bạn có chắc muốn xoá đánh giá này?', [
+      { text: 'Huỷ', style: 'cancel' },
+      {
+        text: 'Xoá',
+        style: 'destructive',
+        onPress: async () => {
+          try {
+            await deleteReview(product.id, review.id);
+            if (editingReviewId === review.id) {
+              setEditingReviewId(null);
+              setContent('');
+              setMediaUrl('');
+            }
+          } catch (error: any) {
+            Alert.alert('Lỗi', error?.message || 'Không thể xoá đánh giá.');
+          }
+        },
+      },
+    ]);
   };
 
   const handlePickVideoFromLibrary = async () => {
@@ -276,6 +337,43 @@ const ProductReviewsScreen: React.FC<ProductReviewsScreenProps> = ({
                 ) : null}
               </View>
             </View>
+            {user?.uid === review.userId ? (
+              <View style={styles.reviewActionsRow}>
+                {editingReviewId === review.id ? (
+                  <Text style={styles.editingBadge}>Đang sửa</Text>
+                ) : null}
+                <TouchableOpacity
+                  style={styles.menuTrigger}
+                  onPress={() =>
+                    setOpenMenuReviewId(prev =>
+                      prev === review.id ? null : review.id,
+                    )
+                  }
+                >
+                  <Text style={styles.menuTriggerText}>⋯</Text>
+                </TouchableOpacity>
+                {openMenuReviewId === review.id ? (
+                  <View style={styles.menuBox}>
+                    <TouchableOpacity
+                      style={styles.menuItem}
+                      onPress={() => handleEdit(review)}
+                    >
+                      <Text style={styles.menuItemText}>Sửa</Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity
+                      style={[styles.menuItem, styles.menuItemDanger]}
+                      onPress={() => handleDelete(review)}
+                    >
+                      <Text
+                        style={[styles.menuItemText, styles.menuItemDangerText]}
+                      >
+                        Xoá
+                      </Text>
+                    </TouchableOpacity>
+                  </View>
+                ) : null}
+              </View>
+            ) : null}
           </View>
         ))}
 
@@ -334,9 +432,26 @@ const ProductReviewsScreen: React.FC<ProductReviewsScreenProps> = ({
             disabled={submitting}
           >
             <Text style={styles.submitText}>
-              {submitting ? 'Đang gửi...' : 'Gửi đánh giá (demo)'}
+              {submitting
+                ? 'Đang lưu...'
+                : editingReviewId
+                ? 'Cập nhật đánh giá'
+                : 'Gửi đánh giá (demo)'}
             </Text>
           </TouchableOpacity>
+          {editingReviewId ? (
+            <TouchableOpacity
+              style={styles.cancelEditBtn}
+              onPress={() => {
+                setEditingReviewId(null);
+                setContent('');
+                setMediaUrl('');
+              }}
+              disabled={submitting}
+            >
+              <Text style={styles.cancelEditText}>Huỷ chỉnh sửa</Text>
+            </TouchableOpacity>
+          ) : null}
         </View>
       </ScrollView>
     </SafeAreaView>
@@ -500,6 +615,59 @@ const styles = StyleSheet.create({
   reviewHeader: {
     flexDirection: 'row',
   },
+  reviewActionsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    columnGap: 8,
+    marginTop: 8,
+  },
+  menuTrigger: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    borderWidth: 1,
+    borderColor: theme.colors.borderSoft,
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: theme.colors.surface,
+  },
+  menuTriggerText: {
+    fontSize: 18,
+    color: theme.colors.text,
+    lineHeight: 18,
+  },
+  menuBox: {
+    position: 'absolute',
+    top: 38,
+    right: 0,
+    backgroundColor: theme.colors.surface,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: theme.colors.borderSoft,
+    ...theme.shadow.soft,
+    minWidth: 120,
+    zIndex: 2,
+  },
+  menuItem: {
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+  },
+  menuItemText: {
+    fontSize: 13,
+    color: theme.colors.text,
+    fontWeight: '600',
+  },
+  menuItemDanger: {
+    backgroundColor: '#fff5f5',
+  },
+  menuItemDangerText: {
+    color: theme.colors.danger,
+  },
+  editingBadge: {
+    fontSize: 11,
+    color: theme.colors.primary,
+    fontWeight: '700',
+  },
   avatar: {
     width: 40,
     height: 40,
@@ -610,5 +778,18 @@ const styles = StyleSheet.create({
     color: '#fff',
     fontWeight: '700',
     fontSize: 14,
+  },
+  cancelEditBtn: {
+    marginTop: theme.spacing.sm,
+    paddingVertical: 10,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: theme.colors.borderSoft,
+    alignItems: 'center',
+  },
+  cancelEditText: {
+    color: theme.colors.text,
+    fontWeight: '600',
+    fontSize: 13,
   },
 });

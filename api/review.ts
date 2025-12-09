@@ -4,6 +4,8 @@ import {
   push,
   set,
   onValue,
+  update,
+  remove,
 } from '@react-native-firebase/database';
 import { Review } from '../types/review';
 import analyzeSentiment from './sentiment';
@@ -79,4 +81,44 @@ export function listenReviewsByProduct(
 
     callback(list);
   });
+}
+
+export async function updateReview(
+  productId: string,
+  reviewId: string,
+  payload: Partial<Pick<Review, 'content' | 'mediaUrl' | 'rating'>>,
+) {
+  const reviewRef = ref(getDatabase(), `reviews/${productId}/${reviewId}`);
+
+  let sentimentData: {
+    sentiment?: Review['sentiment'];
+    sentimentScore?: number;
+  } = {};
+
+  if (payload.content) {
+    try {
+      sentimentData = await analyzeSentiment(payload.content);
+    } catch (e) {
+      sentimentData = {
+        sentiment: 'neutral',
+        sentimentScore: 0,
+      };
+    }
+  }
+
+  const ratingFromSentiment = convertSentimentScoreToStars(
+    sentimentData.sentimentScore,
+  );
+
+  await update(reviewRef, {
+    ...payload,
+    ...(ratingFromSentiment ? { rating: ratingFromSentiment } : {}),
+    ...sentimentData,
+    updatedAt: Date.now(),
+  });
+}
+
+export async function deleteReview(productId: string, reviewId: string) {
+  const reviewRef = ref(getDatabase(), `reviews/${productId}/${reviewId}`);
+  await remove(reviewRef);
 }
