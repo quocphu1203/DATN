@@ -23,6 +23,10 @@ import {
   updateReview,
 } from '../api/review';
 import { Review } from '../types/review';
+import { uploadAudioForTranscribe } from '../api/transcribe';
+import { pickAudioFile } from '../utils/pickAudioFile';
+import Sound from 'react-native-nitro-sound';
+import { startRecording, stopRecording } from '../utils/audioRecorder';
 
 type ProductReviewsRouteProp = RouteProp<RootStackParamList, 'ProductReviews'>;
 
@@ -44,6 +48,9 @@ const ProductReviewsScreen: React.FC<ProductReviewsScreenProps> = ({
   const [submitting, setSubmitting] = useState(false);
   const [editingReviewId, setEditingReviewId] = useState<string | null>(null);
   const [openMenuReviewId, setOpenMenuReviewId] = useState<string | null>(null);
+  const [isRecording, setIsRecording] = useState(false);
+  const [recordTime, setRecordTime] = useState('00:00');
+  const [transcribing, setTranscribing] = useState(false);
 
   const stats = React.useMemo(() => {
     if (!reviews.length) {
@@ -131,6 +138,43 @@ const ProductReviewsScreen: React.FC<ProductReviewsScreenProps> = ({
     }
   };
 
+  const handleStartRecordAudio = async () => {
+    try {
+      setIsRecording(true);
+
+      await startRecording(e => {
+        setRecordTime(Sound.mmssss(Math.floor(e.currentPosition)));
+      });
+    } catch (e) {
+      Alert.alert('Lỗi', 'Không thể bắt đầu ghi âm' + (e as Error).message);
+      setIsRecording(false);
+    }
+  };
+
+  const handleStopRecordAudio = async () => {
+    try {
+      setIsRecording(false);
+
+      const audioPath = await stopRecording();
+      if (!audioPath) return;
+
+      setTranscribing(true);
+
+      // upload để chuyển giọng nói → text
+      const result = await uploadAudioForTranscribe({
+        uri: audioPath,
+        name: 'record.m4a',
+        type: 'audio/m4a',
+      });
+
+      setContent(result.transcription);
+    } catch (e) {
+      Alert.alert('Lỗi', 'Không thể xử lý ghi âm');
+    } finally {
+      setTranscribing(false);
+    }
+  };
+
   const handleEdit = (review: Review) => {
     setEditingReviewId(review.id);
     setContent(review.content);
@@ -189,11 +233,23 @@ const ProductReviewsScreen: React.FC<ProductReviewsScreenProps> = ({
     }
   };
 
-  const handlePickAudioDemo = () => {
-    Alert.alert(
-      'Demo audio',
-      'Phần chọn file audio thực tế sẽ cần tích hợp thêm thư viện ghi âm / chọn file. Hiện tại chỉ là mô phỏng UI.',
-    );
+  const handlePickAudio = async () => {
+    try {
+      const audio = await pickAudioFile();
+      if (!audio) return;
+
+      setTranscribing(true);
+
+      const result = await uploadAudioForTranscribe(audio);
+
+      // ✅ Đổ text vào ô review
+      setContent(result.transcription);
+    } catch (e) {
+      Alert.alert('Lỗi', 'Không thể xử lý file audio');
+      console.error(e);
+    } finally {
+      setTranscribing(false);
+    }
   };
 
   const renderStatRow = (label: string, count: number) => {
@@ -408,9 +464,22 @@ const ProductReviewsScreen: React.FC<ProductReviewsScreenProps> = ({
             </TouchableOpacity>
             <TouchableOpacity
               style={styles.mediaButton}
-              onPress={handlePickAudioDemo}
+              onPress={handlePickAudio}
             >
-              <Text style={styles.mediaButtonText}>Audio (demo)</Text>
+              <Text style={styles.mediaButtonText}>Audio</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={[
+                styles.mediaButton,
+                isRecording && { backgroundColor: theme.colors.danger },
+              ]}
+              onPress={
+                isRecording ? handleStopRecordAudio : handleStartRecordAudio
+              }
+            >
+              <Text style={styles.mediaButtonText}>
+                {isRecording ? `Dừng (${recordTime})` : 'Ghi âm'}
+              </Text>
             </TouchableOpacity>
           </View>
 
@@ -433,10 +502,12 @@ const ProductReviewsScreen: React.FC<ProductReviewsScreenProps> = ({
           >
             <Text style={styles.submitText}>
               {submitting
-                ? 'Đang lưu...'
+                ? 'Đang gửi...'
+                : transcribing
+                ? 'Đang chuyển giọng nói thành văn bản...'
                 : editingReviewId
-                ? 'Cập nhật đánh giá'
-                : 'Gửi đánh giá (demo)'}
+                ? 'Sửa đánh giá'
+                : 'Gửi đánh giá'}
             </Text>
           </TouchableOpacity>
           {editingReviewId ? (
@@ -746,6 +817,9 @@ const styles = StyleSheet.create({
     fontSize: 11,
     color: theme.colors.text,
     fontWeight: '500',
+  },
+  mediaButtonRecording: {
+    backgroundColor: '#ffe5e5',
   },
   smallHint: {
     fontSize: 11,

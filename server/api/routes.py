@@ -1,8 +1,9 @@
 """
 API routes cho sentiment analysis
 """
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, UploadFile, File
 from schemas.models import ReviewRequest, ReviewsRequest, ReviewResponse, ReviewsResponse
+from utils.wav2vec2 import transcribe_audio
 from utils.preprocessing import predict_sentiment
 from utils.model_loader import get_model, get_tokenizer, get_max_len
 
@@ -53,5 +54,19 @@ async def predict_multiple_reviews(request: ReviewsRequest):
     try:
         results = predict_sentiment(request.reviews)
         return ReviewsResponse(results=results)
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.post("/transcribe")
+async def transcribe(audio: UploadFile = File(...)):
+    """Transcribe audio file to text"""
+    if not audio:
+        raise HTTPException(status_code=400, detail="No audio file provided")
+
+    try:
+        text = transcribe_audio(audio.file)
+        return {"transcription": text}
+
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))

@@ -16,6 +16,7 @@ import { theme } from '../theme';
 import { Review } from '../types/review';
 import { Category } from '../types/category';
 import { getCategories } from '../api/categories';
+import { listenApprovedProducts } from '../api/products';
 
 interface HomeScreenProps {
   navigation: any;
@@ -58,21 +59,12 @@ const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
   };
 
   useEffect(() => {
-    const ref = database().ref('products');
-
-    const onValueChange = ref.on('value', snapshot => {
-      const data = snapshot.val() || {};
-      const list: Product[] = Object.keys(data).map(key => ({
-        id: key,
-        ...data[key],
-      }));
-      setProducts(list);
+    const unsubscribe = listenApprovedProducts(approvedProducts => {
+      setProducts(approvedProducts);
       setLoadingProducts(false);
     });
 
-    return () => {
-      ref.off('value', onValueChange);
-    };
+    return unsubscribe;
   }, []);
 
   useEffect(() => {

@@ -92,3 +92,31 @@ export const addProduct = async ({
 
 export const deleteProduct = (productId: string) =>
   database().ref(`products/${productId}`).remove();
+
+export const listenApprovedProducts = (
+  onData: (products: Product[]) => void,
+  onError?: (error: any) => void,
+) => {
+  const ref = database().ref('products').orderByChild('approved').equalTo(true);
+
+  const listener = ref.on(
+    'value',
+    snapshot => {
+      const data = snapshot.val() || {};
+
+      const list: Product[] = Object.entries(data).map(([id, value]: any) => ({
+        id,
+        ...value,
+      }));
+
+      onData(list);
+    },
+    error => {
+      console.error('listenApprovedProducts error:', error);
+      onError?.(error);
+    },
+  );
+
+  // ✅ trả về hàm unsubscribe
+  return () => ref.off('value', listener);
+};

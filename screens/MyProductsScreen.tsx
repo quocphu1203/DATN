@@ -120,6 +120,12 @@ const MyProductsScreen: React.FC<any> = ({ navigation }) => {
   return (
     <SafeAreaView style={styles.container}>
       <View style={styles.header}>
+        <TouchableOpacity
+          style={styles.backBtn}
+          onPress={() => navigation.goBack()}
+        >
+          <Text style={styles.backIcon}>←</Text>
+        </TouchableOpacity>
         <View>
           <Text style={styles.title}>Bộ sưu tập của tôi</Text>
           <Text style={styles.subtitle}>Quản lý các merch bạn đã chia sẻ</Text>
@@ -267,5 +273,12 @@ const styles = StyleSheet.create({
     color: theme.colors.textMuted,
     textAlign: 'center',
     fontSize: 14,
+  },
+  backBtn: {
+    padding: theme.spacing.sm,
+  },
+  backIcon: {
+    fontSize: 22,
+    color: theme.colors.text,
   },
 });
