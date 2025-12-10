@@ -11,6 +11,8 @@ import { Product } from '../types/product';
 import { theme } from '../theme';
 import { listenReviewsByProduct } from '../api/review';
 import { Review } from '../types/review';
+import { DEFAULT_IMAGE } from '../utils/utils';
+import { useCategoryMap } from '../hooks/useCategoryMap';
 
 interface ProductDetailProps {
   route: { params: { product: Product } };
@@ -29,6 +31,8 @@ const ProductDetail: React.FC<ProductDetailProps> = ({ route, navigation }) => {
     const sum = reviews.reduce((acc, cur) => acc + (cur.rating || 0), 0);
     return { avg: sum / total, total };
   }, [reviews]);
+
+  const { categoryMap } = useCategoryMap();
 
   const thumb = product.imageUrl;
   const images = product.images || [];
@@ -62,7 +66,7 @@ const ProductDetail: React.FC<ProductDetailProps> = ({ route, navigation }) => {
             thumb
               ? { uri: thumb }
               : {
-                  uri: 'https://placehold.co/400x400.png?text=No+Image',
+                  uri: DEFAULT_IMAGE,
                 }
           }
           style={styles.productImg}
@@ -75,7 +79,11 @@ const ProductDetail: React.FC<ProductDetailProps> = ({ route, navigation }) => {
             </Text>
           </View>
           <View style={styles.categoryChip}>
-            <Text style={styles.categoryChipText}>Figure</Text>
+            <Text style={styles.categoryChipText}>
+              {product.categoryId
+                ? categoryMap[product.categoryId] ?? 'Không rõ'
+                : 'Không rõ'}
+            </Text>
           </View>
         </View>
       </View>

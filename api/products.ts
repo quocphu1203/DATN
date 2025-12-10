@@ -78,6 +78,7 @@ export const addProduct = async ({
     price,
     categoryId,
     categoryName,
+    approved: false,
     imageUrl: firstImageUrl,
     images: uploadedUrls,
     ownerId: userId,
@@ -108,7 +109,6 @@ export const listenApprovedProducts = (
         id,
         ...value,
       }));
-
       onData(list);
     },
     error => {

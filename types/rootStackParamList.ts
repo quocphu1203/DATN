@@ -8,4 +8,5 @@ export type RootStackParamList = {
   AddProduct: undefined;
   MyProducts: undefined;
   ProductReviews: { product: Product };
+  SearchResult: { query: string };
 };

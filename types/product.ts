@@ -5,6 +5,7 @@ export interface Product {
   price?: string | null;
   productUrl?: string | null;
   ownerId: string;
+  approved?: boolean;
   createdAt?: number | string;
   categoryId?: string | null;
   categoryName?: string | null;

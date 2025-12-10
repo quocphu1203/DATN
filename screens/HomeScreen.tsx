@@ -17,6 +17,8 @@ import { Review } from '../types/review';
 import { Category } from '../types/category';
 import { getCategories } from '../api/categories';
 import { listenApprovedProducts } from '../api/products';
+import FontAwesome6 from '@react-native-vector-icons/fontawesome6';
+import { DEFAULT_IMAGE } from '../utils/utils';
 
 interface HomeScreenProps {
   navigation: any;
@@ -119,17 +121,39 @@ const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
           </View>
 
           <View style={styles.headerRight}>
-            <Text style={styles.icon}>🔍</Text>
-            <Text style={styles.icon}>⭐</Text>
-            {user ? (
-              <TouchableOpacity onPress={handleSignOut}>
-                <Text style={styles.icon}>👤</Text>
-              </TouchableOpacity>
-            ) : (
-              <TouchableOpacity onPress={() => navigation.navigate('Login')}>
-                <Text style={styles.icon}>👤</Text>
-              </TouchableOpacity>
-            )}
+            {/* Search */}
+            <TouchableOpacity
+              style={styles.headerIconBtn}
+              onPress={() =>
+                navigation.navigate('SearchResult', { keyword: '' })
+              }
+            >
+              <FontAwesome6
+                iconStyle="solid"
+                name="magnifying-glass"
+                size={20}
+                color={theme.colors.text}
+              />
+            </TouchableOpacity>
+
+            {/* Star */}
+            <TouchableOpacity style={styles.headerIconBtn}>
+              <FontAwesome6
+                name="star"
+                size={20}
+                color={theme.colors.primary}
+              />
+            </TouchableOpacity>
+
+            {/* User */}
+            <TouchableOpacity
+              style={styles.headerIconBtn}
+              onPress={
+                user ? handleSignOut : () => navigation.navigate('Login')
+              }
+            >
+              <FontAwesome6 name={'user'} size={20} color={theme.colors.text} />
+            </TouchableOpacity>
           </View>
         </View>
 
@@ -207,7 +231,7 @@ const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
                       : item.images
                       ? { uri: item.images[0] }
                       : {
-                          uri: 'https://placehold.co/400x400.png?text=No+Image',
+                          uri: DEFAULT_IMAGE,
                         }
                   }
                   style={styles.productImg}
@@ -431,6 +455,16 @@ const styles = StyleSheet.create({
   loadingPlaceholder: {
     alignItems: 'center',
     paddingVertical: 20,
+  },
+  headerIconBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: theme.colors.surface,
+    borderWidth: 1,
+    borderColor: theme.colors.borderSoft,
   },
 });
 
