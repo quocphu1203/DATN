@@ -24,6 +24,8 @@ import {
 } from '../api/review';
 import { Review } from '../types/review';
 import { uploadAudioForTranscribe } from '../api/transcribe';
+import { uploadReviewMedia } from '../api/reviewMedia';
+import { predictSentimentFromText } from '../api/sentimentPredict';
 import { pickAudioFile } from '../utils/pickAudioFile';
 import Sound from 'react-native-nitro-sound';
 import { startRecording, stopRecording } from '../utils/audioRecorder';
@@ -51,6 +53,15 @@ const ProductReviewsScreen: React.FC<ProductReviewsScreenProps> = ({
   const [isRecording, setIsRecording] = useState(false);
   const [recordTime, setRecordTime] = useState('00:00');
   const [transcribing, setTranscribing] = useState(false);
+  const [selectedAudioFile, setSelectedAudioFile] = useState<{
+    uri: string;
+    name: string;
+    type: string;
+  } | null>(null);
+  const [playingReviewId, setPlayingReviewId] = useState<string | null>(null);
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [playbackPosition, setPlaybackPosition] = useState(0);
+  const [playbackDuration, setPlaybackDuration] = useState(0);
 
   const stats = React.useMemo(() => {
     if (!reviews.length) {
@@ -78,6 +89,22 @@ const ProductReviewsScreen: React.FC<ProductReviewsScreenProps> = ({
     };
   }, [reviews]);
 
+  const deriveSentimentFromScore = (score?: number) => {
+    if (typeof score !== 'number') return undefined;
+    if (score > 0.6) return 'positive';
+    if (score < 0.4) return 'negative';
+    return 'neutral';
+  };
+
+  React.useEffect(() => {
+    return () => {
+      // cleanup player khi rời màn
+      Sound.stopPlayer().catch(() => {});
+      Sound.removePlayBackListener?.();
+      Sound.removePlaybackEndListener?.();
+    };
+  }, []);
+
   React.useEffect(() => {
     const unsubscribe = listenReviewsByProduct(product.id, setReviews);
     return () => {
@@ -86,22 +113,91 @@ const ProductReviewsScreen: React.FC<ProductReviewsScreenProps> = ({
   }, [product.id]);
 
   const handleSubmitReview = async () => {
-    if (!content.trim()) {
-      Alert.alert('Lỗi', 'Vui lòng nhập nội dung đánh giá.');
-      return;
-    }
-
     if (!user) {
       Alert.alert('Thông báo', 'Bạn cần đăng nhập để đánh giá.');
       return;
     }
     setSubmitting(true);
+    setTranscribing(true);
 
     try {
+      const userContent = content.trim();
+      let finalMediaUrl = mediaUrl || undefined;
+      let transcribedText = '';
+      let audioPredict:
+        | {
+            sentiment?: Review['sentiment'];
+            sentimentScore?: number;
+          }
+        | undefined;
+      let textPredict:
+        | {
+            sentiment?: Review['sentiment'];
+            sentimentScore?: number;
+          }
+        | undefined;
+
+      // Nếu có audio đã chọn, upload + transcribe + predict
+      if (selectedAudioFile) {
+        const [downloadUrl, transcribeResult] = await Promise.all([
+          uploadReviewMedia({
+            uri: selectedAudioFile.uri,
+            name: selectedAudioFile.name,
+            mimeType: selectedAudioFile.type,
+            productId: product.id,
+            userId: user?.uid,
+          }),
+          uploadAudioForTranscribe(selectedAudioFile),
+        ]);
+
+        finalMediaUrl = downloadUrl;
+        transcribedText = transcribeResult.transcription || '';
+
+        const sent = await predictSentimentFromText(
+          transcribedText || userContent,
+        );
+        audioPredict = {
+          sentiment: sent.sentiment,
+          sentimentScore: sent.sentimentScore,
+        };
+      }
+
+      // Nếu người dùng nhập text, predict riêng text đó
+      if (userContent) {
+        const sent = await predictSentimentFromText(userContent);
+        textPredict = {
+          sentiment: sent.sentiment,
+          sentimentScore: sent.sentimentScore,
+        };
+      }
+
+      // Gộp score (nếu cả audio & text có predict)
+      const scores = [
+        audioPredict?.sentimentScore,
+        textPredict?.sentimentScore,
+      ].filter(s => typeof s === 'number') as number[];
+
+      const combinedScore =
+        scores.length === 0
+          ? undefined
+          : scores.reduce((a, b) => a + b, 0) / scores.length;
+
+      const sentimentData =
+        typeof combinedScore === 'number'
+          ? {
+              sentimentScore: combinedScore,
+              sentiment: deriveSentimentFromScore(combinedScore),
+            }
+          : audioPredict || textPredict || {};
+
+      // Chỉ lưu content do người dùng nhập; nếu không nhập để rỗng
+      const finalContent = userContent ? content : '';
+
       if (editingReviewId) {
         await updateReview(product.id, editingReviewId, {
-          content,
-          mediaUrl: mediaUrl || undefined,
+          content: finalContent,
+          mediaUrl: finalMediaUrl,
+          ...sentimentData,
         });
       } else {
         await addReview(product.id, {
@@ -109,13 +205,15 @@ const ProductReviewsScreen: React.FC<ProductReviewsScreenProps> = ({
           userId: user.uid,
           userName: user.displayName ?? 'Ẩn danh',
           rating: 5,
-          content,
-          mediaUrl: mediaUrl || undefined,
+          content: finalContent,
+          mediaUrl: finalMediaUrl,
+          ...sentimentData,
         });
       }
 
       setContent('');
       setMediaUrl('');
+      setSelectedAudioFile(null);
       setEditingReviewId(null);
 
       Platform.OS === 'android'
@@ -135,6 +233,7 @@ const ProductReviewsScreen: React.FC<ProductReviewsScreenProps> = ({
       Alert.alert('Lỗi', error?.message || 'Không thể gửi đánh giá.');
     } finally {
       setSubmitting(false);
+      setTranscribing(false);
     }
   };
 
@@ -158,20 +257,14 @@ const ProductReviewsScreen: React.FC<ProductReviewsScreenProps> = ({
       const audioPath = await stopRecording();
       if (!audioPath) return;
 
-      setTranscribing(true);
-
-      // upload để chuyển giọng nói → text
-      const result = await uploadAudioForTranscribe({
+      setSelectedAudioFile({
         uri: audioPath,
         name: 'record.m4a',
         type: 'audio/m4a',
       });
-
-      setContent(result.transcription);
     } catch (e) {
+      console.error(e);
       Alert.alert('Lỗi', 'Không thể xử lý ghi âm');
-    } finally {
-      setTranscribing(false);
     }
   };
 
@@ -203,6 +296,53 @@ const ProductReviewsScreen: React.FC<ProductReviewsScreenProps> = ({
         },
       },
     ]);
+  };
+
+  const formatTime = (ms: number) => {
+    if (!Number.isFinite(ms) || ms < 0) return '0:00';
+    const totalSeconds = Math.floor(ms / 1000);
+    const m = Math.floor(totalSeconds / 60);
+    const s = totalSeconds % 60;
+    return `${m}:${s.toString().padStart(2, '0')}`;
+  };
+
+  const handleTogglePlayAudio = async (review: Review) => {
+    if (!review.mediaUrl) return;
+    try {
+      // Nếu đang play cùng review -> stop
+      if (playingReviewId === review.id && isPlaying) {
+        await Sound.stopPlayer();
+        setPlayingReviewId(null);
+        setIsPlaying(false);
+        setPlaybackPosition(0);
+        return;
+      }
+
+      // stop cái đang play trước đó (nếu có)
+      await Sound.stopPlayer().catch(() => {});
+      Sound.removePlayBackListener?.();
+      Sound.removePlaybackEndListener?.();
+
+      await Sound.startPlayer(review.mediaUrl);
+      Sound.addPlayBackListener?.(meta => {
+        setPlaybackDuration(meta.duration);
+        setPlaybackPosition(meta.currentPosition);
+      });
+      Sound.addPlaybackEndListener?.(() => {
+        setIsPlaying(false);
+        setPlayingReviewId(null);
+        setPlaybackPosition(0);
+      });
+
+      setPlayingReviewId(review.id);
+      setIsPlaying(true);
+    } catch (e) {
+      console.error(e);
+      Alert.alert('Lỗi', 'Không thể phát audio');
+      setPlayingReviewId(null);
+      setIsPlaying(false);
+      setPlaybackPosition(0);
+    }
   };
 
   const handlePickVideoFromLibrary = async () => {
@@ -238,17 +378,10 @@ const ProductReviewsScreen: React.FC<ProductReviewsScreenProps> = ({
       const audio = await pickAudioFile();
       if (!audio) return;
 
-      setTranscribing(true);
-
-      const result = await uploadAudioForTranscribe(audio);
-
-      // ✅ Đổ text vào ô review
-      setContent(result.transcription);
+      setSelectedAudioFile(audio);
     } catch (e) {
       Alert.alert('Lỗi', 'Không thể xử lý file audio');
       console.error(e);
-    } finally {
-      setTranscribing(false);
     }
   };
 
@@ -367,71 +500,114 @@ const ProductReviewsScreen: React.FC<ProductReviewsScreenProps> = ({
 
         {/* LIST REVIEWS */}
         <Text style={styles.sectionTitle}>Tất cả đánh giá</Text>
-        {reviews.map(review => (
-          <View key={review.id} style={styles.reviewCard}>
-            <View style={styles.reviewHeader}>
-              <View style={styles.avatar}>
-                <Text style={styles.avatarText}>
-                  {review.userName.charAt(0).toUpperCase()}
-                </Text>
-              </View>
-              <View style={styles.reviewInfo}>
-                <View style={styles.reviewNameRow}>
-                  <Text style={styles.reviewerName}>{review.userName}</Text>
-                  <View style={styles.reviewRatingRow}>
-                    {renderRatingStars(review.rating, 14)}
-                    <Text style={styles.reviewRatingText}>
-                      {review.rating.toFixed(1)}
-                    </Text>
-                  </View>
-                </View>
-                <Text style={styles.reviewContent}>{review.content}</Text>
-                {review.mediaUrl ? (
-                  <Text style={styles.reviewMediaUrl} numberOfLines={1}>
-                    {review.mediaUrl}
+        {reviews.map(review => {
+          const progressPercent =
+            review.mediaUrl && playingReviewId === review.id && playbackDuration
+              ? Math.min(
+                  100,
+                  (playbackPosition / Math.max(playbackDuration, 1)) * 100,
+                )
+              : 0;
+
+          return (
+            <View key={review.id} style={styles.reviewCard}>
+              <View style={styles.reviewHeader}>
+                <View style={styles.avatar}>
+                  <Text style={styles.avatarText}>
+                    {review.userName.charAt(0).toUpperCase()}
                   </Text>
-                ) : null}
-              </View>
-            </View>
-            {user?.uid === review.userId ? (
-              <View style={styles.reviewActionsRow}>
-                {editingReviewId === review.id ? (
-                  <Text style={styles.editingBadge}>Đang sửa</Text>
-                ) : null}
-                <TouchableOpacity
-                  style={styles.menuTrigger}
-                  onPress={() =>
-                    setOpenMenuReviewId(prev =>
-                      prev === review.id ? null : review.id,
-                    )
-                  }
-                >
-                  <Text style={styles.menuTriggerText}>⋯</Text>
-                </TouchableOpacity>
-                {openMenuReviewId === review.id ? (
-                  <View style={styles.menuBox}>
+                </View>
+                <View style={styles.reviewInfo}>
+                  <View style={styles.reviewNameRow}>
+                    <Text style={styles.reviewerName}>{review.userName}</Text>
+                    <View style={styles.reviewRatingRow}>
+                      {renderRatingStars(review.rating, 14)}
+                      <Text style={styles.reviewRatingText}>
+                        {review.rating.toFixed(1)}
+                      </Text>
+                    </View>
+                  </View>
+                  {review.content ? (
+                    <Text style={styles.reviewContent}>{review.content}</Text>
+                  ) : null}
+                  {review.mediaUrl ? (
                     <TouchableOpacity
-                      style={styles.menuItem}
-                      onPress={() => handleEdit(review)}
+                      style={[
+                        styles.audioPreview,
+                        playingReviewId === review.id && isPlaying
+                          ? styles.audioPreviewActive
+                          : null,
+                      ]}
+                      onPress={() => handleTogglePlayAudio(review)}
                     >
-                      <Text style={styles.menuItemText}>Sửa</Text>
-                    </TouchableOpacity>
-                    <TouchableOpacity
-                      style={[styles.menuItem, styles.menuItemDanger]}
-                      onPress={() => handleDelete(review)}
-                    >
-                      <Text
-                        style={[styles.menuItemText, styles.menuItemDangerText]}
-                      >
-                        Xoá
+                      <Text style={styles.audioPreviewText}>
+                        {playingReviewId === review.id && isPlaying
+                          ? 'Dừng audio'
+                          : 'Nghe audio'}
                       </Text>
                     </TouchableOpacity>
-                  </View>
-                ) : null}
+                  ) : null}
+                  {review.mediaUrl && playingReviewId === review.id ? (
+                    <View style={styles.audioProgressWrapper}>
+                      <View style={styles.audioProgressBar}>
+                        <View
+                          style={[
+                            styles.audioProgressFill,
+                            { width: `${progressPercent}%` },
+                          ]}
+                        />
+                      </View>
+                      <Text style={styles.audioTimeText}>
+                        {formatTime(playbackPosition)} /{' '}
+                        {formatTime(playbackDuration)}
+                      </Text>
+                    </View>
+                  ) : null}
+                </View>
               </View>
-            ) : null}
-          </View>
-        ))}
+              {user?.uid === review.userId ? (
+                <View style={styles.reviewActionsRow}>
+                  {editingReviewId === review.id ? (
+                    <Text style={styles.editingBadge}>Đang sửa</Text>
+                  ) : null}
+                  <TouchableOpacity
+                    style={styles.menuTrigger}
+                    onPress={() =>
+                      setOpenMenuReviewId(prev =>
+                        prev === review.id ? null : review.id,
+                      )
+                    }
+                  >
+                    <Text style={styles.menuTriggerText}>⋯</Text>
+                  </TouchableOpacity>
+                  {openMenuReviewId === review.id ? (
+                    <View style={styles.menuBox}>
+                      <TouchableOpacity
+                        style={styles.menuItem}
+                        onPress={() => handleEdit(review)}
+                      >
+                        <Text style={styles.menuItemText}>Sửa</Text>
+                      </TouchableOpacity>
+                      <TouchableOpacity
+                        style={[styles.menuItem, styles.menuItemDanger]}
+                        onPress={() => handleDelete(review)}
+                      >
+                        <Text
+                          style={[
+                            styles.menuItemText,
+                            styles.menuItemDangerText,
+                          ]}
+                        >
+                          Xoá
+                        </Text>
+                      </TouchableOpacity>
+                    </View>
+                  ) : null}
+                </View>
+              ) : null}
+            </View>
+          );
+        })}
 
         {/* WRITE REVIEW */}
         <View style={styles.writeSection}>
@@ -483,22 +659,27 @@ const ProductReviewsScreen: React.FC<ProductReviewsScreenProps> = ({
             </TouchableOpacity>
           </View>
 
-          <Text style={styles.smallHint}>
-            Hoặc dán trực tiếp URL video / audio nếu đã có:
-          </Text>
-          <TextInput
-            style={styles.input}
-            placeholder="https://..."
-            placeholderTextColor={theme.colors.textMuted}
-            autoCapitalize="none"
-            value={mediaUrl}
-            onChangeText={setMediaUrl}
-          />
+          {selectedAudioFile ? (
+            <View style={styles.audioPreviewRow}>
+              <Text style={styles.audioPreviewText}>
+                Đã chọn audio: {selectedAudioFile.name}
+              </Text>
+              <TouchableOpacity
+                style={styles.audioRemoveBtn}
+                onPress={() => {
+                  setSelectedAudioFile(null);
+                  setMediaUrl('');
+                }}
+              >
+                <Text style={styles.audioRemoveText}>Bỏ chọn</Text>
+              </TouchableOpacity>
+            </View>
+          ) : null}
 
           <TouchableOpacity
             style={styles.submitButton}
             onPress={handleSubmitReview}
-            disabled={submitting}
+            disabled={submitting || transcribing}
           >
             <Text style={styles.submitText}>
               {submitting
@@ -691,6 +872,62 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     columnGap: 8,
     marginTop: 8,
+  },
+  audioPreviewRow: {
+    marginTop: theme.spacing.xs,
+    padding: theme.spacing.sm,
+    borderRadius: 10,
+    backgroundColor: theme.colors.borderSoft,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  audioPreview: {
+    marginTop: 6,
+    paddingVertical: 8,
+    paddingHorizontal: 12,
+    borderRadius: 10,
+    backgroundColor: theme.colors.borderSoft,
+    alignSelf: 'flex-start',
+  },
+  audioPreviewActive: {
+    backgroundColor: theme.colors.primary + '22',
+  },
+  audioPreviewText: {
+    color: theme.colors.primary,
+    fontWeight: '600',
+  },
+  audioProgressWrapper: {
+    marginTop: 6,
+    width: '100%',
+    gap: 4,
+  },
+  audioProgressBar: {
+    height: 6,
+    borderRadius: 999,
+    backgroundColor: theme.colors.borderSoft,
+    overflow: 'hidden',
+  },
+  audioProgressFill: {
+    height: '100%',
+    backgroundColor: theme.colors.primary,
+  },
+  audioTimeText: {
+    fontSize: 11,
+    color: theme.colors.textMuted,
+    fontWeight: '600',
+  },
+  audioRemoveBtn: {
+    paddingVertical: 6,
+    paddingHorizontal: 10,
+    borderRadius: 8,
+    backgroundColor: theme.colors.surface,
+    borderWidth: 1,
+    borderColor: theme.colors.borderSoft,
+  },
+  audioRemoveText: {
+    color: theme.colors.text,
+    fontWeight: '600',
   },
   menuTrigger: {
     width: 34,

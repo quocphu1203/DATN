@@ -22,21 +22,29 @@ const convertSentimentScoreToStars = (score?: number) => {
 
 export async function addReview(
   productId: string,
-  review: Omit<Review, 'id' | 'createdAt' | 'sentiment' | 'sentimentScore'>,
+  review: Omit<Review, 'id' | 'createdAt' | 'sentiment' | 'sentimentScore'> &
+    Partial<Pick<Review, 'sentiment' | 'sentimentScore'>>,
 ) {
   let sentimentData: {
     sentiment?: Review['sentiment'];
     sentimentScore?: number;
-  } = {};
+  } = {
+    sentiment: review.sentiment,
+    sentimentScore: review.sentimentScore,
+  };
 
-  try {
-    sentimentData = await analyzeSentiment(review.content);
-  } catch (e) {
-    //  fallback nếu server local tắt
-    sentimentData = {
-      sentiment: 'neutral',
-      sentimentScore: 0,
-    };
+  // Nếu caller không truyền sẵn sentiment (ví dụ trường hợp có text transcribe riêng),
+  // fallback sang phân tích trên content.
+  if (sentimentData.sentimentScore === undefined && review.content) {
+    try {
+      sentimentData = await analyzeSentiment(review.content);
+    } catch {
+      //  fallback nếu server local tắt
+      sentimentData = {
+        sentiment: 'neutral',
+        sentimentScore: 0,
+      };
+    }
   }
 
   //  reviews/{productId}/{reviewId}
@@ -98,7 +106,7 @@ export async function updateReview(
   if (payload.content) {
     try {
       sentimentData = await analyzeSentiment(payload.content);
-    } catch (e) {
+    } catch {
       sentimentData = {
         sentiment: 'neutral',
         sentimentScore: 0,

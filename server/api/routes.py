@@ -65,8 +65,9 @@ async def transcribe(audio: UploadFile = File(...)):
         raise HTTPException(status_code=400, detail="No audio file provided")
 
     try:
-        text = transcribe_audio(audio.file)
+        text = transcribe_audio(audio)
         return {"transcription": text}
 
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        # trả lỗi rõ ràng để client biết
+        raise HTTPException(status_code=500, detail=f"Transcribe failed: {str(e)}")

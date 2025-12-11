@@ -3,6 +3,9 @@
 from transformers import pipeline, AutoProcessor, AutoModelForPreTraining
 import os
 import ffmpeg
+import tempfile
+from typing import Optional
+from fastapi import UploadFile
 
 
 pipe = pipeline("automatic-speech-recognition",
@@ -13,7 +16,7 @@ def convert_to_wav(input_path, output_path="processed_audio.wav"):
     try:
         ffmpeg.input(input_path).output(
             output_path,
-            format="wav",
+            format="wav ",
             acodec="pcm_s16le",
             ar=16000,
             ac=1,
@@ -24,17 +27,25 @@ def convert_to_wav(input_path, output_path="processed_audio.wav"):
         return None
 
 
-def transcribe_audio(audio_file):
+def transcribe_audio(upload: UploadFile):
     """
-    audio_file: SpooledTemporaryFile (FastAPI UploadFile.file)
+    upload: FastAPI UploadFile
+    - Lưu ra file tạm (giữ đuôi gốc nếu có) để ffmpeg nhận dạng định dạng (mp3, m4a, wav...)
+    - Chuyển sang wav 16k mono trước khi feed vào pipeline
     """
-    temp_audio_path = "temp_audio_input"
-    processed_audio_path = None
+    processed_audio_path: Optional[str] = None
+    temp_audio_file = tempfile.NamedTemporaryFile(
+        delete=False,
+        suffix=os.path.splitext(upload.filename or "")[1] or ".tmp"
+    )
 
     try:
-        # ✅ FASTAPI CÁCH LƯU FILE
-        with open(temp_audio_path, "wb") as f:
-            f.write(audio_file.read())
+        # Ghi nội dung upload vào file tạm
+        content = upload.file.read()
+        temp_audio_file.write(content)
+        temp_audio_file.flush()
+        temp_audio_path = temp_audio_file.name
+        temp_audio_file.close()
 
         processed_audio_path = convert_to_wav(temp_audio_path)
         if processed_audio_path is None:
@@ -44,7 +55,14 @@ def transcribe_audio(audio_file):
         return result["text"]
 
     finally:
-        if os.path.exists(temp_audio_path):
-            os.remove(temp_audio_path)
+        try:
+          if temp_audio_file and os.path.exists(temp_audio_file.name):
+              os.remove(temp_audio_file.name)
+        except Exception as cleanup_err:
+          print(f"Cleanup error temp file: {cleanup_err}")
+
         if processed_audio_path and os.path.exists(processed_audio_path):
-            os.remove(processed_audio_path)
+            try:
+                os.remove(processed_audio_path)
+            except Exception as cleanup_err:
+                print(f"Cleanup error processed file: {cleanup_err}")

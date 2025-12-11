@@ -4,4 +4,6 @@ tensorflow
 numpy
 pydantic
 python-multipart
+ffmpeg-python
+transformers
 
