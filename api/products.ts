@@ -105,10 +105,12 @@ export const listenApprovedProducts = (
     snapshot => {
       const data = snapshot.val() || {};
 
-      const list: Product[] = Object.entries(data).map(([id, value]: any) => ({
-        id,
-        ...value,
-      }));
+      const list: Product[] = Object.entries(data)
+        .map(([id, value]: any) => ({
+          id,
+          ...value,
+        }))
+        .filter((p: Product) => p.approved === true); // Đảm bảo chỉ lấy sản phẩm có approved = true
       onData(list);
     },
     error => {

@@ -54,7 +54,7 @@ const AddProductScreen: React.FC<any> = ({ navigation }) => {
     };
 
     fetchCategories();
-  }, []);
+  }, [categoryId]);
 
   const handlePickThumb = async () => {
     const result = await launchImageLibrary({
@@ -138,7 +138,8 @@ const AddProductScreen: React.FC<any> = ({ navigation }) => {
       setThumbImage(null);
       setImages([]);
 
-      navigation.goBack();
+      // Navigate to MyProductsTab after successful add
+      navigation.navigate('MyProductsTab');
     } catch (error: any) {
       Alert.alert('Lỗi', error.message || 'Không thể thêm sản phẩm.');
     } finally {

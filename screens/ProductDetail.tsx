@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useLayoutEffect } from 'react';
 import {
   View,
   Text,
@@ -6,6 +6,7 @@ import {
   TouchableOpacity,
   StyleSheet,
   ScrollView,
+  Alert,
 } from 'react-native';
 import { Product } from '../types/product';
 import { theme } from '../theme';
@@ -13,6 +14,10 @@ import { listenReviewsByProduct } from '../api/review';
 import { Review } from '../types/review';
 import { DEFAULT_IMAGE } from '../utils/utils';
 import { useCategoryMap } from '../hooks/useCategoryMap';
+import { useAuth } from '../contexts/AuthContext';
+import { useWishlistStatus, useWishlist } from '../hooks/useWishlist';
+import FontAwesome6 from '@react-native-vector-icons/fontawesome6';
+import ReviewCard from '../components/ReviewCard';
 
 interface ProductDetailProps {
   route: { params: { product: Product } };
@@ -21,6 +26,37 @@ interface ProductDetailProps {
 
 const ProductDetail: React.FC<ProductDetailProps> = ({ route, navigation }) => {
   const { product } = route.params;
+  const { user } = useAuth();
+
+  // Hide bottom tab bar when this screen is focused
+  useLayoutEffect(() => {
+    const parent = navigation.getParent();
+    if (parent) {
+      parent.setOptions({
+        tabBarStyle: { display: 'none' },
+      });
+    }
+    return () => {
+      if (parent) {
+        parent.setOptions({
+          tabBarStyle: {
+            backgroundColor: theme.colors.surface,
+            borderTopWidth: 1,
+            borderTopColor: theme.colors.borderSoft,
+            paddingTop: 8,
+            paddingBottom: 8,
+            height: 60,
+          },
+        });
+      }
+    };
+  }, [navigation]);
+
+  const { isInWishlist, loading: wishlistLoading } = useWishlistStatus(
+    user?.uid || null,
+    product.id,
+  );
+  const { addProduct, removeProduct } = useWishlist(user?.uid || null);
 
   const [reviews, setReviews] = useState<Review[]>([]);
   const stats = React.useMemo(() => {
@@ -42,6 +78,23 @@ const ProductDetail: React.FC<ProductDetailProps> = ({ route, navigation }) => {
 
     return () => unsubscribe();
   }, [product.id]);
+
+  const handleToggleWishlist = async () => {
+    if (!user) {
+      Alert.alert('Thông báo', 'Vui lòng đăng nhập để sử dụng wish-list');
+      return;
+    }
+
+    try {
+      if (isInWishlist) {
+        await removeProduct(product.id);
+      } else {
+        await addProduct(product.id);
+      }
+    } catch (error: any) {
+      Alert.alert('Lỗi', error.message || 'Không thể cập nhật wish-list');
+    }
+  };
 
   return (
     <ScrollView style={styles.container}>
@@ -159,86 +212,41 @@ const ProductDetail: React.FC<ProductDetailProps> = ({ route, navigation }) => {
           </TouchableOpacity>
         </View>
 
-        {reviews.slice(0, 2).map(review => {
-          const isVideo =
-            review.mediaUrl &&
-            (review.mediaUrl.endsWith('.mp4') ||
-              review.mediaUrl.endsWith('.mov') ||
-              review.mediaUrl.endsWith('.webm'));
-
-          const isAudio =
-            review.mediaUrl &&
-            (review.mediaUrl.endsWith('.mp3') ||
-              review.mediaUrl.endsWith('.wav') ||
-              review.mediaUrl.endsWith('.aac'));
-
-          return (
-            <View key={review.id} style={styles.reviewCard}>
-              <View style={styles.reviewHeader}>
-                <View style={styles.avatar}>
-                  <Text style={styles.avatarText}>
-                    {review.userName.charAt(0).toUpperCase()}
-                  </Text>
-                </View>
-                <View style={styles.reviewInfo}>
-                  <View style={styles.reviewNameRow}>
-                    <Text style={styles.reviewerName}>{review.userName}</Text>
-                    <Text style={styles.reviewRatingText}>
-                      ★ {review.rating}
-                    </Text>
-                  </View>
-                  <Text style={styles.reviewContent}>{review.content}</Text>
-
-                  {review.mediaUrl && (
-                    <View style={styles.mediaContainer}>
-                      {isVideo ? (
-                        <View style={styles.videoPreview}>
-                          <View style={styles.playButtonCircle}>
-                            <Text style={styles.playIcon}>▶</Text>
-                          </View>
-                          <View style={styles.mediaTextWrapper}>
-                            <Text style={styles.mediaTitle}>
-                              Video review của {review.userName}
-                            </Text>
-                            <Text style={styles.mediaUrlText} numberOfLines={1}>
-                              {review.mediaUrl}
-                            </Text>
-                          </View>
-                        </View>
-                      ) : null}
-
-                      {isAudio ? (
-                        <View style={styles.audioPreview}>
-                          <View style={styles.audioIconCircle}>
-                            <Text style={styles.playIcon}>♪</Text>
-                          </View>
-                          <View style={styles.mediaTextWrapper}>
-                            <Text style={styles.mediaTitle}>
-                              Audio review của {review.userName}
-                            </Text>
-                            <View style={styles.audioBarWrapper}>
-                              <View style={styles.audioBarFilled} />
-                              <View style={styles.audioBarEmpty} />
-                            </View>
-                            <Text style={styles.mediaUrlText} numberOfLines={1}>
-                              {review.mediaUrl}
-                            </Text>
-                          </View>
-                        </View>
-                      ) : null}
-                    </View>
-                  )}
-                </View>
-              </View>
-            </View>
-          );
-        })}
+        {reviews.slice(0, 2).map(review => (
+          <ReviewCard
+            key={review.id}
+            review={review}
+            variant="simple"
+            currentUserId={user?.uid}
+          />
+        ))}
       </View>
 
       {/* BOTTOM BUTTONS */}
       <View style={styles.bottomBar}>
-        <TouchableOpacity style={styles.secondaryBtn}>
-          <Text style={styles.secondaryBtnText}>Thêm vào wish-list</Text>
+        <TouchableOpacity
+          style={[
+            styles.secondaryBtn,
+            isInWishlist && styles.secondaryBtnActive,
+          ]}
+          onPress={handleToggleWishlist}
+          disabled={wishlistLoading}
+        >
+          <FontAwesome6
+            name={isInWishlist ? 'heart' : 'heart'}
+            size={16}
+            color={isInWishlist ? theme.colors.primary : theme.colors.textMuted}
+            iconStyle="solid"
+            style={styles.wishlistIcon}
+          />
+          <Text
+            style={[
+              styles.secondaryBtnText,
+              isInWishlist && styles.secondaryBtnTextActive,
+            ]}
+          >
+            {isInWishlist ? 'Đã thêm' : 'Thêm vào wish-list'}
+          </Text>
         </TouchableOpacity>
         <TouchableOpacity
           style={styles.primaryBtn}
@@ -547,18 +555,30 @@ const styles = StyleSheet.create({
   },
   secondaryBtn: {
     flex: 1,
+    flexDirection: 'row',
     borderRadius: theme.radius.lg,
     borderWidth: 1,
     borderColor: theme.colors.borderSoft,
     paddingVertical: 12,
     marginRight: theme.spacing.sm,
     alignItems: 'center',
+    justifyContent: 'center',
     backgroundColor: theme.colors.surface,
+  },
+  secondaryBtnActive: {
+    borderColor: theme.colors.primary,
+    backgroundColor: theme.colors.primarySoft,
   },
   secondaryBtnText: {
     color: theme.colors.text,
     fontWeight: '600',
     fontSize: 14,
+  },
+  secondaryBtnTextActive: {
+    color: theme.colors.primary,
+  },
+  wishlistIcon: {
+    marginRight: 6,
   },
   primaryBtn: {
     flex: 1,

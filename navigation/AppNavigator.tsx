@@ -4,14 +4,13 @@ import { RootStackParamList } from '../types/rootStackParamList';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { useAuth } from '../contexts/AuthContext';
 import { NavigationContainer } from '@react-navigation/native';
-import HomeScreen from '../screens/HomeScreen';
 import LoginScreen from '../screens/LoginScreen';
 import RegisterScreen from '../screens/RegisterScreen';
 import ProductDetail from '../screens/ProductDetail';
-import AddProductScreen from '../screens/AddProductScreen';
-import MyProductsScreen from '../screens/MyProductsScreen';
 import ProductReviewsScreen from '../screens/ProductReviewsScreen';
-import SearchResultScreen from '../screens/SearchResultScreen';
+import CategoryProductsScreen from '../screens/CategoryProductsScreen';
+import StatisticsScreen from '../screens/StatisticsScreen';
+import BottomTabNavigator from './BottomTabNavigator';
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
 
@@ -34,17 +33,19 @@ const AppNavigator = () => {
         }}
       >
         {user ? (
-          // User is signed in
+          // User is signed in - Main tabs
           <>
-            <Stack.Screen name="Home" component={HomeScreen} />
+            <Stack.Screen name="MainTabs" component={BottomTabNavigator} />
             <Stack.Screen name="ProductDetail" component={ProductDetail} />
-            <Stack.Screen name="AddProduct" component={AddProductScreen} />
-            <Stack.Screen name="MyProducts" component={MyProductsScreen} />
             <Stack.Screen
               name="ProductReviews"
               component={ProductReviewsScreen}
             />
-            <Stack.Screen name="SearchResult" component={SearchResultScreen} />
+            <Stack.Screen
+              name="CategoryProducts"
+              component={CategoryProductsScreen}
+            />
+            <Stack.Screen name="Statistics" component={StatisticsScreen} />
           </>
         ) : (
           // User is NOT signed in

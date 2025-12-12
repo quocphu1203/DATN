@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useLayoutEffect } from 'react';
 import {
   View,
   Text,
@@ -29,6 +29,7 @@ import { predictSentimentFromText } from '../api/sentimentPredict';
 import { pickAudioFile } from '../utils/pickAudioFile';
 import Sound from 'react-native-nitro-sound';
 import { startRecording, stopRecording } from '../utils/audioRecorder';
+import ReviewCard from '../components/ReviewCard';
 
 type ProductReviewsRouteProp = RouteProp<RootStackParamList, 'ProductReviews'>;
 
@@ -44,12 +45,35 @@ const ProductReviewsScreen: React.FC<ProductReviewsScreenProps> = ({
   const { product } = route.params;
   const { user } = useAuth();
 
+  // Hide bottom tab bar when this screen is focused
+  useLayoutEffect(() => {
+    const parent = navigation.getParent();
+    if (parent) {
+      parent.setOptions({
+        tabBarStyle: { display: 'none' },
+      });
+    }
+    return () => {
+      if (parent) {
+        parent.setOptions({
+          tabBarStyle: {
+            backgroundColor: theme.colors.surface,
+            borderTopWidth: 1,
+            borderTopColor: theme.colors.borderSoft,
+            paddingTop: 8,
+            paddingBottom: 8,
+            height: 60,
+          },
+        });
+      }
+    };
+  }, [navigation]);
+
   const [reviews, setReviews] = useState<Review[]>([]);
   const [content, setContent] = useState('');
   const [mediaUrl, setMediaUrl] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [editingReviewId, setEditingReviewId] = useState<string | null>(null);
-  const [openMenuReviewId, setOpenMenuReviewId] = useState<string | null>(null);
   const [isRecording, setIsRecording] = useState(false);
   const [recordTime, setRecordTime] = useState('00:00');
   const [transcribing, setTranscribing] = useState(false);
@@ -272,11 +296,9 @@ const ProductReviewsScreen: React.FC<ProductReviewsScreenProps> = ({
     setEditingReviewId(review.id);
     setContent(review.content);
     setMediaUrl(review.mediaUrl || '');
-    setOpenMenuReviewId(null);
   };
 
   const handleDelete = (review: Review) => {
-    setOpenMenuReviewId(null);
     Alert.alert('Xoá đánh giá', 'Bạn có chắc muốn xoá đánh giá này?', [
       { text: 'Huỷ', style: 'cancel' },
       {
@@ -296,14 +318,6 @@ const ProductReviewsScreen: React.FC<ProductReviewsScreenProps> = ({
         },
       },
     ]);
-  };
-
-  const formatTime = (ms: number) => {
-    if (!Number.isFinite(ms) || ms < 0) return '0:00';
-    const totalSeconds = Math.floor(ms / 1000);
-    const m = Math.floor(totalSeconds / 60);
-    const s = totalSeconds % 60;
-    return `${m}:${s.toString().padStart(2, '0')}`;
   };
 
   const handleTogglePlayAudio = async (review: Review) => {
@@ -501,110 +515,35 @@ const ProductReviewsScreen: React.FC<ProductReviewsScreenProps> = ({
         {/* LIST REVIEWS */}
         <Text style={styles.sectionTitle}>Tất cả đánh giá</Text>
         {reviews.map(review => {
-          const progressPercent =
-            review.mediaUrl && playingReviewId === review.id && playbackDuration
-              ? Math.min(
-                  100,
-                  (playbackPosition / Math.max(playbackDuration, 1)) * 100,
-                )
-              : 0;
+          const isCurrentReviewPlaying =
+            playingReviewId === review.id && isPlaying;
+          const currentPlaybackPosition = isCurrentReviewPlaying
+            ? playbackPosition / 1000
+            : 0; // Convert ms to seconds
+          const currentPlaybackDuration = playbackDuration
+            ? playbackDuration / 1000
+            : 0; // Convert ms to seconds
 
           return (
-            <View key={review.id} style={styles.reviewCard}>
-              <View style={styles.reviewHeader}>
-                <View style={styles.avatar}>
-                  <Text style={styles.avatarText}>
-                    {review.userName.charAt(0).toUpperCase()}
-                  </Text>
-                </View>
-                <View style={styles.reviewInfo}>
-                  <View style={styles.reviewNameRow}>
-                    <Text style={styles.reviewerName}>{review.userName}</Text>
-                    <View style={styles.reviewRatingRow}>
-                      {renderRatingStars(review.rating, 14)}
-                      <Text style={styles.reviewRatingText}>
-                        {review.rating.toFixed(1)}
-                      </Text>
-                    </View>
-                  </View>
-                  {review.content ? (
-                    <Text style={styles.reviewContent}>{review.content}</Text>
-                  ) : null}
-                  {review.mediaUrl ? (
-                    <TouchableOpacity
-                      style={[
-                        styles.audioPreview,
-                        playingReviewId === review.id && isPlaying
-                          ? styles.audioPreviewActive
-                          : null,
-                      ]}
-                      onPress={() => handleTogglePlayAudio(review)}
-                    >
-                      <Text style={styles.audioPreviewText}>
-                        {playingReviewId === review.id && isPlaying
-                          ? 'Dừng audio'
-                          : 'Nghe audio'}
-                      </Text>
-                    </TouchableOpacity>
-                  ) : null}
-                  {review.mediaUrl && playingReviewId === review.id ? (
-                    <View style={styles.audioProgressWrapper}>
-                      <View style={styles.audioProgressBar}>
-                        <View
-                          style={[
-                            styles.audioProgressFill,
-                            { width: `${progressPercent}%` },
-                          ]}
-                        />
-                      </View>
-                      <Text style={styles.audioTimeText}>
-                        {formatTime(playbackPosition)} /{' '}
-                        {formatTime(playbackDuration)}
-                      </Text>
-                    </View>
-                  ) : null}
-                </View>
-              </View>
-              {user?.uid === review.userId ? (
-                <View style={styles.reviewActionsRow}>
-                  {editingReviewId === review.id ? (
-                    <Text style={styles.editingBadge}>Đang sửa</Text>
-                  ) : null}
-                  <TouchableOpacity
-                    style={styles.menuTrigger}
-                    onPress={() =>
-                      setOpenMenuReviewId(prev =>
-                        prev === review.id ? null : review.id,
-                      )
-                    }
-                  >
-                    <Text style={styles.menuTriggerText}>⋯</Text>
-                  </TouchableOpacity>
-                  {openMenuReviewId === review.id ? (
-                    <View style={styles.menuBox}>
-                      <TouchableOpacity
-                        style={styles.menuItem}
-                        onPress={() => handleEdit(review)}
-                      >
-                        <Text style={styles.menuItemText}>Sửa</Text>
-                      </TouchableOpacity>
-                      <TouchableOpacity
-                        style={[styles.menuItem, styles.menuItemDanger]}
-                        onPress={() => handleDelete(review)}
-                      >
-                        <Text
-                          style={[
-                            styles.menuItemText,
-                            styles.menuItemDangerText,
-                          ]}
-                        >
-                          Xoá
-                        </Text>
-                      </TouchableOpacity>
-                    </View>
-                  ) : null}
+            <View key={review.id}>
+              {editingReviewId === review.id ? (
+                <View style={styles.editingBadgeContainer}>
+                  <Text style={styles.editingBadge}>Đang sửa đánh giá này</Text>
                 </View>
               ) : null}
+              <ReviewCard
+                review={review}
+                currentUserId={user?.uid}
+                showActions={true}
+                onEdit={handleEdit}
+                onDelete={handleDelete}
+                onMediaPress={handleTogglePlayAudio}
+                isPlaying={isCurrentReviewPlaying}
+                playbackPosition={currentPlaybackPosition}
+                playbackDuration={currentPlaybackDuration}
+                variant="detailed"
+                renderRatingStars={renderRatingStars}
+              />
             </View>
           );
         })}
@@ -971,10 +910,19 @@ const styles = StyleSheet.create({
   menuItemDangerText: {
     color: theme.colors.danger,
   },
+  editingBadgeContainer: {
+    backgroundColor: theme.colors.primarySoft,
+    padding: theme.spacing.sm,
+    borderRadius: theme.radius.md,
+    marginBottom: theme.spacing.sm,
+    borderWidth: 1,
+    borderColor: theme.colors.primary,
+  },
   editingBadge: {
     fontSize: 11,
     color: theme.colors.primary,
     fontWeight: '700',
+    textAlign: 'center',
   },
   avatar: {
     width: 40,

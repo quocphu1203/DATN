@@ -5,14 +5,13 @@ import {
   TextInput,
   StyleSheet,
   TouchableOpacity,
-  Image,
   FlatList,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useApprovedProducts } from '../hooks/useApprovedProducts';
 import { useReviewStats } from '../hooks/useReviewStats';
 import { theme } from '../theme';
-import { DEFAULT_IMAGE } from '../utils/utils';
+import ProductCard from '../components/ProductCard';
 
 const SearchResultScreen: React.FC<any> = ({ route, navigation }) => {
   const initialKeyword = route.params?.keyword ?? '';
@@ -22,24 +21,38 @@ const SearchResultScreen: React.FC<any> = ({ route, navigation }) => {
 
   const [keyword, setKeyword] = useState(initialKeyword);
   const [minRating, setMinRating] = useState<number | null>(null);
-  const [category, setCategory] = useState<string | null>(null);
-  const [maxPrice, setMaxPrice] = useState<number | null>(null);
+  const [minPrice, setMinPrice] = useState<string>('');
+  const [maxPrice, setMaxPrice] = useState<string>('');
 
   // ✅ FILTER LOGIC
   const filteredProducts = useMemo(() => {
-    let result = [...products];
+    // Đảm bảo chỉ hiển thị sản phẩm có approved = true
+    let result = products.filter(p => p.approved === true);
 
     if (keyword.trim()) {
       const k = keyword.toLowerCase();
       result = result.filter(p => p.name?.toLowerCase().includes(k));
     }
 
-    if (category) {
-      result = result.filter(p => p.categoryName === category);
+    // Filter by price range
+    if (minPrice.trim()) {
+      const min = parseFloat(minPrice);
+      if (!isNaN(min)) {
+        result = result.filter(p => {
+          const price = parseFloat(p.price || '0');
+          return price >= min;
+        });
+      }
     }
 
-    if (maxPrice !== null) {
-      result = result.filter(p => Number(p.price) <= maxPrice);
+    if (maxPrice.trim()) {
+      const max = parseFloat(maxPrice);
+      if (!isNaN(max)) {
+        result = result.filter(p => {
+          const price = parseFloat(p.price || '0');
+          return price <= max;
+        });
+      }
     }
 
     if (minRating !== null) {
@@ -50,7 +63,7 @@ const SearchResultScreen: React.FC<any> = ({ route, navigation }) => {
     }
 
     return result;
-  }, [products, keyword, category, maxPrice, minRating, reviewStats]);
+  }, [products, keyword, minPrice, maxPrice, minRating, reviewStats]);
 
   return (
     <SafeAreaView style={styles.container}>
@@ -72,9 +85,35 @@ const SearchResultScreen: React.FC<any> = ({ route, navigation }) => {
               placeholderTextColor={styles.placeholderTextColor.color}
             />
 
-            {/* FILTERS */}
+            {/* PRICE FILTERS */}
+            <View style={styles.priceFilterRow}>
+              <View style={styles.priceInputContainer}>
+                <Text style={styles.priceLabel}>Giá từ</Text>
+                <TextInput
+                  value={minPrice}
+                  onChangeText={setMinPrice}
+                  placeholder="0"
+                  keyboardType="numeric"
+                  style={styles.priceInput}
+                  placeholderTextColor={styles.placeholderTextColor.color}
+                />
+              </View>
+              <View style={styles.priceInputContainer}>
+                <Text style={styles.priceLabel}>Đến</Text>
+                <TextInput
+                  value={maxPrice}
+                  onChangeText={setMaxPrice}
+                  placeholder="∞"
+                  keyboardType="numeric"
+                  style={styles.priceInput}
+                  placeholderTextColor={styles.placeholderTextColor.color}
+                />
+              </View>
+            </View>
+
+            {/* RATING FILTERS */}
             <View style={styles.filterRow}>
-              {[3, 4].map(star => (
+              {[3, 4, 5].map(star => (
                 <TouchableOpacity
                   key={star}
                   style={[
@@ -98,28 +137,14 @@ const SearchResultScreen: React.FC<any> = ({ route, navigation }) => {
           )
         }
         renderItem={({ item }) => (
-          <TouchableOpacity
-            style={styles.gridCard}
+          <ProductCard
+            product={item}
             onPress={() =>
               navigation.navigate('ProductDetail', { product: item })
             }
-          >
-            <Image
-              source={{ uri: item.imageUrl || DEFAULT_IMAGE }}
-              style={styles.gridImage}
-            />
-
-            <Text numberOfLines={2} style={styles.gridName}>
-              {item.name}
-            </Text>
-
-            <Text style={styles.gridPrice}>{item.price}</Text>
-
-            <Text style={styles.gridRating}>
-              ⭐ {reviewStats[item.id]?.avg?.toFixed(1) ?? '—'} (
-              {reviewStats[item.id]?.total ?? 0})
-            </Text>
-          </TouchableOpacity>
+            reviewStats={reviewStats}
+            cardStyle="grid"
+          />
         )}
         contentContainerStyle={styles.content}
       />
@@ -149,6 +174,27 @@ const styles = StyleSheet.create({
     color: theme.colors.text,
   },
 
+  priceFilterRow: {
+    flexDirection: 'row',
+    gap: theme.spacing.sm,
+    marginBottom: theme.spacing.md,
+  },
+  priceInputContainer: {
+    flex: 1,
+  },
+  priceLabel: {
+    fontSize: 12,
+    color: theme.colors.textMuted,
+    marginBottom: 4,
+  },
+  priceInput: {
+    backgroundColor: theme.colors.surface,
+    borderRadius: theme.radius.md,
+    padding: 10,
+    borderWidth: 1,
+    borderColor: theme.colors.borderSoft,
+    color: theme.colors.text,
+  },
   filterRow: {
     flexDirection: 'row',
     marginBottom: theme.spacing.md,
@@ -170,43 +216,12 @@ const styles = StyleSheet.create({
 
   filterBtnText: {
     color: theme.colors.text,
+    fontSize: 12,
   },
 
   row: {
     justifyContent: 'space-between',
     marginBottom: theme.spacing.md,
-  },
-
-  gridCard: {
-    backgroundColor: theme.colors.surface,
-    borderRadius: theme.radius.lg,
-    width: '48%',
-    padding: 10,
-  },
-
-  gridImage: {
-    width: '100%',
-    height: 120,
-    borderRadius: 8,
-  },
-
-  gridName: {
-    marginTop: 6,
-    fontWeight: '600',
-    fontSize: 14,
-    color: theme.colors.text,
-  },
-
-  gridPrice: {
-    marginTop: 4,
-    color: theme.colors.primary,
-    fontWeight: '600',
-  },
-
-  gridRating: {
-    fontSize: 12,
-    color: theme.colors.textMuted,
-    marginTop: 2,
   },
 
   textMuted: {

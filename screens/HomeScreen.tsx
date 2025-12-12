@@ -18,7 +18,7 @@ import { Category } from '../types/category';
 import { getCategories } from '../api/categories';
 import { listenApprovedProducts } from '../api/products';
 import FontAwesome6 from '@react-native-vector-icons/fontawesome6';
-import { DEFAULT_IMAGE } from '../utils/utils';
+import ProductCard from '../components/ProductCard';
 
 interface HomeScreenProps {
   navigation: any;
@@ -62,7 +62,9 @@ const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
 
   useEffect(() => {
     const unsubscribe = listenApprovedProducts(approvedProducts => {
-      setProducts(approvedProducts);
+      // Đảm bảo chỉ hiển thị sản phẩm có approved = true
+      const filtered = approvedProducts.filter(p => p.approved === true);
+      setProducts(filtered);
       setLoadingProducts(false);
     });
 
@@ -105,6 +107,27 @@ const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
     };
   }, []);
 
+  // Hàm lấy ảnh của sản phẩm đầu tiên thuộc category
+  const getCategoryImage = (
+    categoryId: string,
+    defaultIcon: { uri: string },
+  ) => {
+    const categoryProducts = products.filter(
+      p => p.approved === true && p.categoryId === categoryId,
+    );
+    if (categoryProducts.length > 0) {
+      const firstProduct = categoryProducts[0];
+      if (firstProduct.images && firstProduct.images.length > 0) {
+        return { uri: firstProduct.images[0] };
+      }
+      if (firstProduct.imageUrl) {
+        return { uri: firstProduct.imageUrl };
+      }
+    }
+    // Nếu không có sản phẩm, dùng icon mặc định của category
+    return defaultIcon;
+  };
+
   return (
     <SafeAreaView style={styles.container}>
       <ScrollView
@@ -121,59 +144,22 @@ const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
           </View>
 
           <View style={styles.headerRight}>
-            {/* Search */}
-            <TouchableOpacity
-              style={styles.headerIconBtn}
-              onPress={() =>
-                navigation.navigate('SearchResult', { keyword: '' })
-              }
-            >
-              <FontAwesome6
-                iconStyle="solid"
-                name="magnifying-glass"
-                size={20}
-                color={theme.colors.text}
-              />
-            </TouchableOpacity>
-
-            {/* Star */}
-            <TouchableOpacity style={styles.headerIconBtn}>
-              <FontAwesome6
-                name="star"
-                size={20}
-                color={theme.colors.primary}
-              />
-            </TouchableOpacity>
-
-            {/* User */}
+            {/* User / Sign Out */}
             <TouchableOpacity
               style={styles.headerIconBtn}
               onPress={
                 user ? handleSignOut : () => navigation.navigate('Login')
               }
             >
-              <FontAwesome6 name={'user'} size={20} color={theme.colors.text} />
+              <FontAwesome6
+                name="user"
+                size={20}
+                color={theme.colors.text}
+                iconStyle="solid"
+              />
             </TouchableOpacity>
           </View>
         </View>
-
-        {/* ACTIONS FOR OWNER PRODUCTS */}
-        {user && (
-          <View style={styles.actionRow}>
-            <TouchableOpacity
-              style={styles.actionBtn}
-              onPress={() => navigation.navigate('AddProduct')}
-            >
-              <Text style={styles.actionText}>+ Thêm sản phẩm</Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={styles.actionBtn}
-              onPress={() => navigation.navigate('MyProducts')}
-            >
-              <Text style={styles.actionText}>Sản phẩm của tôi</Text>
-            </TouchableOpacity>
-          </View>
-        )}
 
         {/* BANNER */}
         <Image
@@ -187,8 +173,21 @@ const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
         <Text style={styles.sectionTitle}>Danh mục</Text>
         <View style={styles.categoryList}>
           {categories.map(cat => (
-            <TouchableOpacity key={cat.id} style={styles.categoryItem}>
-              <Image source={cat.icon} style={styles.categoryIcon} />
+            <TouchableOpacity
+              key={cat.id}
+              style={styles.categoryItem}
+              onPress={() =>
+                navigation.navigate('CategoryProducts', {
+                  categoryId: cat.id,
+                  categoryName: cat.name,
+                })
+              }
+            >
+              <Image
+                source={getCategoryImage(cat.id, cat.icon)}
+                style={styles.categoryIcon}
+                resizeMode="cover"
+              />
               <Text style={styles.categoryText}>{cat.name}</Text>
             </TouchableOpacity>
           ))}
@@ -215,53 +214,15 @@ const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
         ) : (
           <View style={styles.productContainer}>
             {products.map(item => (
-              <TouchableOpacity
+              <ProductCard
                 key={item.id}
-                style={styles.productCard}
+                product={item}
                 onPress={() =>
                   navigation.navigate('ProductDetail', { product: item })
                 }
-              >
-                <Image
-                  source={
-                    item.images && item.images.length > 0
-                      ? { uri: item.images[0] }
-                      : item.imageUrl
-                      ? { uri: item.imageUrl }
-                      : item.images
-                      ? { uri: item.images[0] }
-                      : {
-                          uri: DEFAULT_IMAGE,
-                        }
-                  }
-                  style={styles.productImg}
-                  resizeMode="cover"
-                />
-                <View style={styles.cardContent}>
-                  <Text style={styles.productName} numberOfLines={2}>
-                    {item.name}
-                  </Text>
-                  {item.price ? (
-                    <Text style={styles.productPrice}>{item.price}</Text>
-                  ) : null}
-                  {item.categoryName ? (
-                    <Text style={styles.productCategory}>
-                      {item.categoryName}
-                    </Text>
-                  ) : null}
-                  <View style={styles.ratingRow}>
-                    <Text style={styles.ratingBadge}>
-                      ★{' '}
-                      {reviewStats[item.id]
-                        ? reviewStats[item.id].avg.toFixed(1)
-                        : '—'}
-                    </Text>
-                    <Text style={styles.ratingText}>
-                      {reviewStats[item.id]?.total ?? 0} đánh giá
-                    </Text>
-                  </View>
-                </View>
-              </TouchableOpacity>
+                reviewStats={reviewStats}
+                cardStyle="grid"
+              />
             ))}
           </View>
         )}
@@ -387,65 +348,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     flexWrap: 'wrap',
     justifyContent: 'space-between',
-  },
-
-  productCard: {
-    width: '48%',
-    backgroundColor: theme.colors.surface,
-    borderRadius: theme.radius.lg,
-    padding: 8,
-    marginBottom: theme.spacing.lg,
-    borderWidth: 1,
-    borderColor: theme.colors.borderSoft,
-    ...theme.shadow.soft,
-  },
-
-  productImg: {
-    width: '100%',
-    height: 150,
-    borderRadius: theme.radius.md,
-  },
-
-  cardContent: {
-    marginTop: 8,
-  },
-
-  productName: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: theme.colors.text,
-  },
-
-  productPrice: {
-    color: theme.colors.primary,
-    fontWeight: '700',
-    marginTop: 4,
-    fontSize: 13,
-  },
-  productCategory: {
-    marginTop: 4,
-    color: theme.colors.textMuted,
-    fontSize: 12,
-  },
-
-  ratingRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginTop: 6,
-    columnGap: 6,
-  },
-  ratingBadge: {
-    backgroundColor: theme.colors.chip,
-    color: theme.colors.accent,
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    borderRadius: theme.radius.sm,
-    fontSize: 11,
-    fontWeight: '600',
-  },
-  ratingText: {
-    fontSize: 11,
-    color: theme.colors.textMuted,
   },
 
   loadingText: {

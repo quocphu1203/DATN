@@ -14,10 +14,12 @@ export const useApprovedProducts = () => {
 
     const listener = ref.on('value', snapshot => {
       const data = snapshot.val() || {};
-      const list: Product[] = Object.entries<any>(data).map(([id, value]) => ({
-        id,
-        ...value,
-      }));
+      const list: Product[] = Object.entries<any>(data)
+        .map(([id, value]) => ({
+          id,
+          ...value,
+        }))
+        .filter(p => p.approved === true); // Đảm bảo chỉ lấy sản phẩm có approved = true
 
       setProducts(list);
       setLoading(false);
