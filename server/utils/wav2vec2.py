@@ -16,7 +16,7 @@ def convert_to_wav(input_path, output_path="processed_audio.wav"):
     try:
         ffmpeg.input(input_path).output(
             output_path,
-            format="wav ",
+            format="wav",
             acodec="pcm_s16le",
             ar=16000,
             ac=1,
@@ -56,10 +56,10 @@ def transcribe_audio(upload: UploadFile):
 
     finally:
         try:
-          if temp_audio_file and os.path.exists(temp_audio_file.name):
-              os.remove(temp_audio_file.name)
+            if temp_audio_file and os.path.exists(temp_audio_file.name):
+                os.remove(temp_audio_file.name)
         except Exception as cleanup_err:
-          print(f"Cleanup error temp file: {cleanup_err}")
+            print(f"Cleanup error temp file: {cleanup_err}")
 
         if processed_audio_path and os.path.exists(processed_audio_path):
             try:
