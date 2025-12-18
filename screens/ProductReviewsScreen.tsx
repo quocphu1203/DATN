@@ -1,4 +1,4 @@
-import React, { useState, useLayoutEffect } from 'react';
+import React, { useState, useLayoutEffect, useMemo } from 'react';
 import {
   View,
   Text,
@@ -82,12 +82,26 @@ const ProductReviewsScreen: React.FC<ProductReviewsScreenProps> = ({
     name: string;
     type: string;
   } | null>(null);
+  const [selectedVideoFile, setSelectedVideoFile] = useState<{
+    uri: string;
+    name: string;
+    type: string;
+  } | null>(null);
   const [playingReviewId, setPlayingReviewId] = useState<string | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
   const [playbackPosition, setPlaybackPosition] = useState(0);
   const [playbackDuration, setPlaybackDuration] = useState(0);
 
-  const stats = React.useMemo(() => {
+  type RatingFilter = 'all' | 5 | 4 | 3 | 2 | 1;
+  type SentimentFilter = 'all' | 'positive' | 'neutral' | 'negative';
+  type SortMode = 'newest' | 'oldest' | 'highest' | 'lowest';
+
+  const [ratingFilter, setRatingFilter] = useState<RatingFilter>('all');
+  const [sentimentFilter, setSentimentFilter] =
+    useState<SentimentFilter>('all');
+  const [sortMode, setSortMode] = useState<SortMode>('newest');
+
+  const stats = useMemo(() => {
     if (!reviews.length) {
       return {
         avg: 0,
@@ -119,6 +133,36 @@ const ProductReviewsScreen: React.FC<ProductReviewsScreenProps> = ({
     if (score < 0.4) return 'negative';
     return 'neutral';
   };
+
+  const filteredAndSortedReviews = useMemo(() => {
+    let list = [...reviews];
+
+    if (ratingFilter !== 'all') {
+      list = list.filter(r => Math.round(r.rating || 0) === ratingFilter);
+    }
+
+    if (sentimentFilter !== 'all') {
+      list = list.filter(r => (r.sentiment || 'neutral') === sentimentFilter);
+    }
+
+    list.sort((a, b) => {
+      if (sortMode === 'newest') {
+        return Number(b.createdAt ?? 0) - Number(a.createdAt ?? 0);
+      }
+      if (sortMode === 'oldest') {
+        return Number(a.createdAt ?? 0) - Number(b.createdAt ?? 0);
+      }
+      if (sortMode === 'highest') {
+        return (b.rating || 0) - (a.rating || 0);
+      }
+      if (sortMode === 'lowest') {
+        return (a.rating || 0) - (b.rating || 0);
+      }
+      return 0;
+    });
+
+    return list;
+  }, [reviews, ratingFilter, sentimentFilter, sortMode]);
 
   React.useEffect(() => {
     return () => {
@@ -160,6 +204,12 @@ const ProductReviewsScreen: React.FC<ProductReviewsScreenProps> = ({
             sentimentScore?: number;
           }
         | undefined;
+      let videoPredict:
+        | {
+            sentiment?: Review['sentiment'];
+            sentimentScore?: number;
+          }
+        | undefined;
 
       // Nếu có audio đã chọn, upload + transcribe + predict
       if (selectedAudioFile) {
@@ -186,6 +236,33 @@ const ProductReviewsScreen: React.FC<ProductReviewsScreenProps> = ({
         };
       }
 
+      // Nếu có video, upload + transcribe + predict (xử lý như audio)
+      if (selectedVideoFile) {
+        const [videoUrl, videoTranscribe] = await Promise.all([
+          uploadReviewMedia({
+            uri: selectedVideoFile.uri,
+            name: selectedVideoFile.name,
+            mimeType: selectedVideoFile.type,
+            productId: product.id,
+            userId: user?.uid,
+          }),
+          uploadAudioForTranscribe(selectedVideoFile),
+        ]);
+
+        // Ưu tiên dùng videoUrl làm media chính nếu có video
+        finalMediaUrl = videoUrl;
+
+        if (videoTranscribe?.transcription) {
+          const sent = await predictSentimentFromText(
+            videoTranscribe.transcription || userContent,
+          );
+          videoPredict = {
+            sentiment: sent.sentiment,
+            sentimentScore: sent.sentimentScore,
+          };
+        }
+      }
+
       // Nếu người dùng nhập text, predict riêng text đó
       if (userContent) {
         const sent = await predictSentimentFromText(userContent);
@@ -195,9 +272,10 @@ const ProductReviewsScreen: React.FC<ProductReviewsScreenProps> = ({
         };
       }
 
-      // Gộp score (nếu cả audio & text có predict)
+      // Gộp score (nếu nhiều nguồn có predict: audio, video, text)
       const scores = [
         audioPredict?.sentimentScore,
+        videoPredict?.sentimentScore,
         textPredict?.sentimentScore,
       ].filter(s => typeof s === 'number') as number[];
 
@@ -212,7 +290,7 @@ const ProductReviewsScreen: React.FC<ProductReviewsScreenProps> = ({
               sentimentScore: combinedScore,
               sentiment: deriveSentimentFromScore(combinedScore),
             }
-          : audioPredict || textPredict || {};
+          : videoPredict || audioPredict || textPredict || {};
 
       // Chỉ lưu content do người dùng nhập; nếu không nhập để rỗng
       const finalContent = userContent ? content : '';
@@ -238,6 +316,7 @@ const ProductReviewsScreen: React.FC<ProductReviewsScreenProps> = ({
       setContent('');
       setMediaUrl('');
       setSelectedAudioFile(null);
+      setSelectedVideoFile(null);
       setEditingReviewId(null);
 
       Platform.OS === 'android'
@@ -370,6 +449,11 @@ const ProductReviewsScreen: React.FC<ProductReviewsScreenProps> = ({
     const asset = result.assets?.[0];
     if (asset?.uri) {
       setMediaUrl(asset.uri);
+      setSelectedVideoFile({
+        uri: asset.uri,
+        name: asset.fileName || 'review-video.mp4',
+        type: asset.type || 'video/mp4',
+      });
     }
   };
 
@@ -384,6 +468,11 @@ const ProductReviewsScreen: React.FC<ProductReviewsScreenProps> = ({
     const asset = result.assets?.[0];
     if (asset?.uri) {
       setMediaUrl(asset.uri);
+      setSelectedVideoFile({
+        uri: asset.uri,
+        name: asset.fileName || 'review-video.mp4',
+        type: asset.type || 'video/mp4',
+      });
     }
   };
 
@@ -514,7 +603,94 @@ const ProductReviewsScreen: React.FC<ProductReviewsScreenProps> = ({
 
         {/* LIST REVIEWS */}
         <Text style={styles.sectionTitle}>Tất cả đánh giá</Text>
-        {reviews.map(review => {
+
+        {/* FILTERS */}
+        <View style={styles.reviewFilterRow}>
+          {(['all', 5, 4, 3, 2, 1] as RatingFilter[]).map(value => (
+            <TouchableOpacity
+              key={value}
+              style={[
+                styles.reviewFilterChip,
+                ratingFilter === value && styles.reviewFilterChipActive,
+              ]}
+              onPress={() =>
+                setRatingFilter(prev => (prev === value ? 'all' : value))
+              }
+            >
+              <Text
+                style={[
+                  styles.reviewFilterChipText,
+                  ratingFilter === value && styles.reviewFilterChipTextActive,
+                ]}
+              >
+                {value === 'all' ? 'Tất cả' : `${value}★`}
+              </Text>
+            </TouchableOpacity>
+          ))}
+        </View>
+
+        <View style={styles.reviewFilterRow}>
+          {(
+            ['all', 'positive', 'neutral', 'negative'] as SentimentFilter[]
+          ).map(value => (
+            <TouchableOpacity
+              key={value}
+              style={[
+                styles.reviewFilterChipSmall,
+                sentimentFilter === value && styles.reviewFilterChipActive,
+              ]}
+              onPress={() => setSentimentFilter(value)}
+            >
+              <Text
+                style={[
+                  styles.reviewFilterChipText,
+                  sentimentFilter === value &&
+                    styles.reviewFilterChipTextActive,
+                ]}
+              >
+                {value === 'all'
+                  ? 'Mọi cảm xúc'
+                  : value === 'positive'
+                  ? 'Tích cực'
+                  : value === 'neutral'
+                  ? 'Trung tính'
+                  : 'Tiêu cực'}
+              </Text>
+            </TouchableOpacity>
+          ))}
+        </View>
+
+        <View style={styles.reviewSortRow}>
+          {(['newest', 'oldest', 'highest', 'lowest'] as SortMode[]).map(
+            value => (
+              <TouchableOpacity
+                key={value}
+                style={[
+                  styles.reviewSortBtn,
+                  sortMode === value && styles.reviewSortBtnActive,
+                ]}
+                onPress={() => setSortMode(value)}
+              >
+                <Text
+                  style={[
+                    styles.reviewSortBtnText,
+                    sortMode === value && styles.reviewSortBtnTextActive,
+                  ]}
+                >
+                  {value === 'newest'
+                    ? 'Mới nhất'
+                    : value === 'oldest'
+                    ? 'Cũ nhất'
+                    : value === 'highest'
+                    ? 'Điểm cao'
+                    : 'Điểm thấp'}
+                </Text>
+              </TouchableOpacity>
+            ),
+          )}
+        </View>
+
+        {filteredAndSortedReviews.map(review => {
           const isCurrentReviewPlaying =
             playingReviewId === review.id && isPlaying;
           const currentPlaybackPosition = isCurrentReviewPlaying
@@ -1050,5 +1226,65 @@ const styles = StyleSheet.create({
     color: theme.colors.text,
     fontWeight: '600',
     fontSize: 13,
+  },
+  reviewFilterRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+    marginBottom: theme.spacing.sm,
+  },
+  reviewFilterChip: {
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: theme.colors.borderSoft,
+    backgroundColor: theme.colors.surface,
+  },
+  reviewFilterChipSmall: {
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: theme.colors.borderSoft,
+    backgroundColor: theme.colors.surface,
+  },
+  reviewFilterChipActive: {
+    backgroundColor: theme.colors.primarySoft,
+    borderColor: theme.colors.primary,
+  },
+  reviewFilterChipText: {
+    fontSize: 12,
+    color: theme.colors.text,
+  },
+  reviewFilterChipTextActive: {
+    color: theme.colors.primary,
+    fontWeight: '600',
+  },
+  reviewSortRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+    marginBottom: theme.spacing.md,
+  },
+  reviewSortBtn: {
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: theme.colors.borderSoft,
+    backgroundColor: theme.colors.surface,
+  },
+  reviewSortBtnActive: {
+    backgroundColor: theme.colors.primary,
+    borderColor: theme.colors.primary,
+  },
+  reviewSortBtnText: {
+    fontSize: 12,
+    color: theme.colors.text,
+  },
+  reviewSortBtnTextActive: {
+    color: '#fff',
+    fontWeight: '600',
   },
 });

@@ -8,4 +8,5 @@ export type RootStackParamList = {
   ProductReviews: { product: Product };
   CategoryProducts: { categoryId: string; categoryName: string };
   Statistics: undefined;
+  Profile: undefined;
 };

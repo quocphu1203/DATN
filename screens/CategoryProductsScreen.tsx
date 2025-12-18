@@ -14,6 +14,10 @@ import { theme } from '../theme';
 import ProductCard from '../components/ProductCard';
 import FontAwesome6 from '@react-native-vector-icons/fontawesome6';
 
+type RatingFilter = 'all' | '4+' | '3-4' | '<3' | 'no';
+type SentimentFilter = 'all' | 'positive' | 'neutral' | 'negative';
+type SortMode = 'newest' | 'rating' | 'reviews';
+
 const CategoryProductsScreen: React.FC<any> = ({ route, navigation }) => {
   const { categoryId, categoryName } = route.params || {};
 
@@ -23,10 +27,24 @@ const CategoryProductsScreen: React.FC<any> = ({ route, navigation }) => {
   const [keyword, setKeyword] = useState('');
   const [minPrice, setMinPrice] = useState<string>('');
   const [maxPrice, setMaxPrice] = useState<string>('');
-  const [minRating, setMinRating] = useState<number | null>(null);
+
+  const [ratingFilter, setRatingFilter] = useState<RatingFilter>('all');
+  const [sentimentFilter, setSentimentFilter] =
+    useState<SentimentFilter>('all');
+  const [sortMode, setSortMode] = useState<SortMode>('newest');
 
   // Filter products by category and other filters
   const filteredProducts = useMemo(() => {
+    const mapAvgToSentiment = (
+      avg: number | undefined,
+    ): SentimentFilter | 'neutral' => {
+      if (!avg || Number.isNaN(avg)) {
+        return 'neutral';
+      }
+      if (avg >= 4) return 'positive';
+      if (avg < 3) return 'negative';
+      return 'neutral';
+    };
     let result = products.filter(p => p.approved === true);
 
     // Filter by category
@@ -61,22 +79,75 @@ const CategoryProductsScreen: React.FC<any> = ({ route, navigation }) => {
       }
     }
 
-    // Filter by rating
-    if (minRating !== null) {
-      result = result.filter(p => {
-        const avg = reviewStats[p.id]?.avg ?? 0;
-        return avg >= minRating;
-      });
-    }
+    // Filter by rating & sentiment based on reviewStats
+    result = result.filter(p => {
+      const statsForProduct = reviewStats[p.id];
+      const avg = statsForProduct?.avg ?? 0;
+      const total = statsForProduct?.total ?? 0;
 
-    return result;
+      // Rating buckets
+      switch (ratingFilter) {
+        case '4+':
+          if (!(avg >= 4)) return false;
+          break;
+        case '3-4':
+          if (!(avg >= 3 && avg < 4)) return false;
+          break;
+        case '<3':
+          if (!(total > 0 && avg < 3)) return false;
+          break;
+        case 'no':
+          if (total !== 0) return false;
+          break;
+        default:
+          break;
+      }
+
+      // Sentiment (xấp xỉ theo avg)
+      if (sentimentFilter !== 'all') {
+        const sentiment = mapAvgToSentiment(total ? avg : undefined);
+        if (sentiment !== sentimentFilter) return false;
+      }
+
+      return true;
+    });
+
+    // Sort
+    const sorted = [...result];
+    sorted.sort((a, b) => {
+      const aStats = reviewStats[a.id];
+      const bStats = reviewStats[b.id];
+      const aAvg = aStats?.avg ?? 0;
+      const bAvg = bStats?.avg ?? 0;
+      const aTotal = aStats?.total ?? 0;
+      const bTotal = bStats?.total ?? 0;
+
+      if (sortMode === 'rating') {
+        if (bAvg !== aAvg) return bAvg - aAvg;
+        return bTotal - aTotal;
+      }
+
+      if (sortMode === 'reviews') {
+        if (bTotal !== aTotal) return bTotal - aTotal;
+        return bAvg - aAvg;
+      }
+
+      // newest
+      const aCreated = (a as any).createdAt || 0;
+      const bCreated = (b as any).createdAt || 0;
+      return bCreated - aCreated;
+    });
+
+    return sorted;
   }, [
     products,
     categoryId,
     keyword,
     minPrice,
     maxPrice,
-    minRating,
+    ratingFilter,
+    sentimentFilter,
+    sortMode,
     reviewStats,
   ]);
 
@@ -146,16 +217,93 @@ const CategoryProductsScreen: React.FC<any> = ({ route, navigation }) => {
 
             {/* RATING FILTERS */}
             <View style={styles.filterRow}>
-              {[3, 4, 5].map(star => (
+              {[
+                { key: 'all', label: 'Tất cả' },
+                { key: '4+', label: '⭐ 4+' },
+                { key: '3-4', label: '3-4★' },
+                { key: '<3', label: '<3★' },
+                { key: 'no', label: 'Chưa có đánh giá' },
+              ].map(option => (
                 <TouchableOpacity
-                  key={star}
+                  key={option.key}
                   style={[
                     styles.filterBtn,
-                    minRating === star && styles.filterBtnActive,
+                    ratingFilter === option.key && styles.filterBtnActive,
                   ]}
-                  onPress={() => setMinRating(minRating === star ? null : star)}
+                  onPress={() =>
+                    setRatingFilter(prev =>
+                      prev === (option.key as RatingFilter)
+                        ? 'all'
+                        : (option.key as RatingFilter),
+                    )
+                  }
                 >
-                  <Text style={styles.filterBtnText}>⭐ {star}+</Text>
+                  <Text
+                    style={[
+                      styles.filterBtnText,
+                      ratingFilter === option.key && styles.filterBtnTextActive,
+                    ]}
+                  >
+                    {option.label}
+                  </Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+
+            {/* SENTIMENT FILTERS */}
+            <View style={styles.filterRow}>
+              {[
+                { key: 'all', label: 'Mọi cảm xúc' },
+                { key: 'positive', label: 'Tích cực' },
+                { key: 'neutral', label: 'Trung tính' },
+                { key: 'negative', label: 'Tiêu cực' },
+              ].map(option => (
+                <TouchableOpacity
+                  key={option.key}
+                  style={[
+                    styles.filterBtnSmall,
+                    sentimentFilter === option.key && styles.filterBtnActive,
+                  ]}
+                  onPress={() =>
+                    setSentimentFilter(option.key as SentimentFilter)
+                  }
+                >
+                  <Text
+                    style={[
+                      styles.filterBtnText,
+                      sentimentFilter === option.key &&
+                        styles.filterBtnTextActive,
+                    ]}
+                  >
+                    {option.label}
+                  </Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+
+            {/* SORT MODES */}
+            <View style={styles.sortRow}>
+              {[
+                { key: 'newest', label: 'Mới nhất' },
+                { key: 'rating', label: 'Điểm cao' },
+                { key: 'reviews', label: 'Nhiều đánh giá' },
+              ].map(option => (
+                <TouchableOpacity
+                  key={option.key}
+                  style={[
+                    styles.sortBtn,
+                    sortMode === option.key && styles.sortBtnActive,
+                  ]}
+                  onPress={() => setSortMode(option.key as SortMode)}
+                >
+                  <Text
+                    style={[
+                      styles.sortBtnText,
+                      sortMode === option.key && styles.sortBtnTextActive,
+                    ]}
+                  >
+                    {option.label}
+                  </Text>
                 </TouchableOpacity>
               ))}
             </View>
@@ -267,6 +415,43 @@ const styles = StyleSheet.create({
   filterBtnText: {
     color: theme.colors.text,
     fontSize: 12,
+  },
+  filterBtnTextActive: {
+    color: theme.colors.primary,
+    fontWeight: '600',
+  },
+  filterBtnSmall: {
+    paddingVertical: 4,
+    paddingHorizontal: 10,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: theme.colors.borderSoft,
+  },
+  sortRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+    marginBottom: theme.spacing.md,
+  },
+  sortBtn: {
+    paddingVertical: 6,
+    paddingHorizontal: 12,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: theme.colors.borderSoft,
+    backgroundColor: theme.colors.surface,
+  },
+  sortBtnActive: {
+    backgroundColor: theme.colors.primary,
+    borderColor: theme.colors.primary,
+  },
+  sortBtnText: {
+    fontSize: 12,
+    color: theme.colors.text,
+  },
+  sortBtnTextActive: {
+    color: '#fff',
+    fontWeight: '600',
   },
   row: {
     justifyContent: 'space-between',

@@ -1,10 +1,9 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   View,
   Text,
   TouchableOpacity,
   StyleSheet,
-  Alert,
   Image,
   ScrollView,
 } from 'react-native';
@@ -25,7 +24,7 @@ interface HomeScreenProps {
 }
 
 const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
-  const { user, signOut } = useAuth();
+  const { user } = useAuth();
   const [products, setProducts] = useState<Product[]>([]);
   const [loadingProducts, setLoadingProducts] = useState(true);
   const [categories, setCategories] = useState<Category[]>([]);
@@ -38,27 +37,6 @@ const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
       }
     >
   >({});
-
-  const handleSignOut = async () => {
-    Alert.alert('Đăng xuất', 'Bạn có chắc chắn muốn đăng xuất?', [
-      {
-        text: 'Hủy',
-        style: 'cancel',
-      },
-      {
-        text: 'Đăng xuất',
-        style: 'destructive',
-        onPress: async () => {
-          try {
-            await signOut();
-            navigation.navigate('Login');
-          } catch (error: any) {
-            Alert.alert('Lỗi', error.message);
-          }
-        },
-      },
-    ]);
-  };
 
   useEffect(() => {
     const unsubscribe = listenApprovedProducts(approvedProducts => {
@@ -147,8 +125,10 @@ const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
             {/* User / Sign Out */}
             <TouchableOpacity
               style={styles.headerIconBtn}
-              onPress={
-                user ? handleSignOut : () => navigation.navigate('Login')
+              onPress={() =>
+                user
+                  ? navigation.navigate('Profile')
+                  : navigation.navigate('Login')
               }
             >
               <FontAwesome6
@@ -162,12 +142,7 @@ const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
         </View>
 
         {/* BANNER */}
-        <Image
-          source={{
-            uri: 'https://images.pexels.com/photos/102061/pexels-photo-102061.jpeg?auto=compress&cs=tinysrgb&w=800',
-          }}
-          style={styles.banner}
-        />
+        <BannerCarousel products={products} />
 
         {/* CATEGORY */}
         <Text style={styles.sectionTitle}>Danh mục</Text>
@@ -194,40 +169,315 @@ const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
         </View>
 
         {/* PRODUCT LIST */}
-        <View style={styles.sectionHeaderRow}>
-          <Text style={styles.sectionTitle}>Top anime merch</Text>
-          <Text style={styles.sectionSubtitle}>
-            Dựa trên đánh giá cộng đồng
-          </Text>
-        </View>
-
-        {loadingProducts ? (
-          <View style={styles.loadingPlaceholder}>
-            <Text style={styles.loadingText}>Đang tải sản phẩm...</Text>
-          </View>
-        ) : products.length === 0 ? (
-          <View style={styles.loadingPlaceholder}>
-            <Text style={styles.loadingText}>
-              Chưa có sản phẩm nào. Hãy là người đầu tiên chia sẻ merch của bạn!
-            </Text>
-          </View>
-        ) : (
-          <View style={styles.productContainer}>
-            {products.map(item => (
-              <ProductCard
-                key={item.id}
-                product={item}
-                onPress={() =>
-                  navigation.navigate('ProductDetail', { product: item })
-                }
-                reviewStats={reviewStats}
-                cardStyle="grid"
-              />
-            ))}
-          </View>
-        )}
+        <HomeProductSection
+          products={products}
+          loading={loadingProducts}
+          reviewStats={reviewStats}
+          onPressProduct={item =>
+            navigation.navigate('ProductDetail', { product: item })
+          }
+        />
       </ScrollView>
     </SafeAreaView>
+  );
+};
+
+interface BannerCarouselProps {
+  products: Product[];
+}
+
+const BannerCarousel: React.FC<BannerCarouselProps> = ({ products }) => {
+  const [index, setIndex] = useState(0);
+  const bannerProducts = useMemo(
+    () =>
+      products
+        .filter(p => p.approved && (p.imageUrl || (p.images ?? []).length > 0))
+        .slice(0, 5),
+    [products],
+  );
+
+  React.useEffect(() => {
+    if (bannerProducts.length <= 1) return;
+
+    const id = setInterval(() => {
+      setIndex(prev => (prev + 1) % bannerProducts.length);
+    }, 4000);
+
+    return () => clearInterval(id);
+  }, [bannerProducts.length]);
+
+  if (bannerProducts.length === 0) {
+    return (
+      <Image
+        source={{
+          uri: 'https://images.pexels.com/photos/102061/pexels-photo-102061.jpeg?auto=compress&cs=tinysrgb&w=800',
+        }}
+        style={styles.banner}
+      />
+    );
+  }
+
+  const current = bannerProducts[index];
+  const uri =
+    current.imageUrl ||
+    (current.images && current.images.length > 0
+      ? current.images[0]
+      : undefined);
+
+  if (!uri) {
+    return null;
+  }
+
+  return (
+    <View style={styles.bannerWrapper}>
+      <Image source={{ uri }} style={styles.banner} />
+      <View style={styles.bannerOverlay}>
+        <Text style={styles.bannerTitle} numberOfLines={1}>
+          {current.name}
+        </Text>
+        {current.price ? (
+          <Text style={styles.bannerSubtitle} numberOfLines={1}>
+            {current.price}
+          </Text>
+        ) : null}
+      </View>
+      {bannerProducts.length > 1 && (
+        <View style={styles.bannerDots}>
+          {bannerProducts.map((p, i) => (
+            <View
+              key={p.id}
+              style={[styles.bannerDot, i === index && styles.bannerDotActive]}
+            />
+          ))}
+        </View>
+      )}
+    </View>
+  );
+};
+
+type RatingFilter = 'all' | '4+' | '3-4' | '<3' | 'no';
+type SentimentFilter = 'all' | 'positive' | 'neutral' | 'negative';
+type SortMode = 'newest' | 'rating' | 'reviews';
+
+interface HomeProductSectionProps {
+  products: Product[];
+  loading: boolean;
+  reviewStats: Record<
+    string,
+    {
+      avg: number;
+      total: number;
+    }
+  >;
+  onPressProduct: (product: Product) => void;
+}
+
+const HomeProductSection: React.FC<HomeProductSectionProps> = ({
+  products,
+  loading,
+  reviewStats,
+  onPressProduct,
+}) => {
+  const [ratingFilter, setRatingFilter] = useState<RatingFilter>('all');
+  const [sentimentFilter, setSentimentFilter] =
+    useState<SentimentFilter>('all');
+  const [sortMode, setSortMode] = useState<SortMode>('newest');
+
+  const mapAvgToSentiment = (avg: number | undefined): SentimentFilter => {
+    if (!avg || Number.isNaN(avg)) {
+      return 'neutral';
+    }
+    if (avg >= 4) return 'positive';
+    if (avg < 3) return 'negative';
+    return 'neutral';
+  };
+
+  const filteredProducts = useMemo(() => {
+    let list = products.filter(p => p.approved === true);
+
+    list = list.filter(p => {
+      const stats = reviewStats[p.id];
+      const avg = stats?.avg ?? 0;
+      const total = stats?.total ?? 0;
+
+      // Rating filter
+      switch (ratingFilter) {
+        case '4+':
+          if (!(avg >= 4)) return false;
+          break;
+        case '3-4':
+          if (!(avg >= 3 && avg < 4)) return false;
+          break;
+        case '<3':
+          if (!(total > 0 && avg < 3)) return false;
+          break;
+        case 'no':
+          if (total !== 0) return false;
+          break;
+        default:
+          break;
+      }
+
+      // Sentiment filter (xấp xỉ từ avg rating)
+      if (sentimentFilter !== 'all') {
+        const sentiment = mapAvgToSentiment(total ? avg : undefined);
+        if (sentiment !== sentimentFilter) return false;
+      }
+
+      return true;
+    });
+
+    const sorted = [...list];
+    sorted.sort((a, b) => {
+      const aStats = reviewStats[a.id];
+      const bStats = reviewStats[b.id];
+      const aAvg = aStats?.avg ?? 0;
+      const bAvg = bStats?.avg ?? 0;
+      const aTotal = aStats?.total ?? 0;
+      const bTotal = bStats?.total ?? 0;
+
+      if (sortMode === 'rating') {
+        if (bAvg !== aAvg) return bAvg - aAvg;
+        return bTotal - aTotal;
+      }
+
+      if (sortMode === 'reviews') {
+        if (bTotal !== aTotal) return bTotal - aTotal;
+        return bAvg - aAvg;
+      }
+
+      // newest
+      const aCreated = (a as any).createdAt || 0;
+      const bCreated = (b as any).createdAt || 0;
+      return bCreated - aCreated;
+    });
+
+    return sorted;
+  }, [products, reviewStats, ratingFilter, sentimentFilter, sortMode]);
+
+  const ratingOptions: { key: RatingFilter; label: string }[] = [
+    { key: 'all', label: 'Tất cả' },
+    { key: '4+', label: '⭐ 4+' },
+    { key: '3-4', label: '3-4★' },
+    { key: '<3', label: '<3★' },
+    { key: 'no', label: 'Chưa có đánh giá' },
+  ];
+
+  const sentimentOptions: { key: SentimentFilter; label: string }[] = [
+    { key: 'all', label: 'Mọi cảm xúc' },
+    { key: 'positive', label: 'Tích cực' },
+    { key: 'neutral', label: 'Trung tính' },
+    { key: 'negative', label: 'Tiêu cực' },
+  ];
+
+  const sortOptions: { key: SortMode; label: string }[] = [
+    { key: 'newest', label: 'Mới nhất' },
+    { key: 'rating', label: 'Điểm cao' },
+    { key: 'reviews', label: 'Nhiều đánh giá' },
+  ];
+
+  return (
+    <>
+      <View style={styles.sectionHeaderRow}>
+        <Text style={styles.sectionTitle}>Top anime merch</Text>
+        <Text style={styles.sectionSubtitle}>Dựa trên đánh giá cộng đồng</Text>
+      </View>
+
+      {/* FILTER ROWS */}
+      <View style={styles.filterRow}>
+        {ratingOptions.map(option => (
+          <TouchableOpacity
+            key={option.key}
+            style={[
+              styles.filterChip,
+              ratingFilter === option.key && styles.filterChipActive,
+            ]}
+            onPress={() =>
+              setRatingFilter(prev =>
+                prev === option.key ? 'all' : option.key,
+              )
+            }
+          >
+            <Text
+              style={[
+                styles.filterChipText,
+                ratingFilter === option.key && styles.filterChipTextActive,
+              ]}
+            >
+              {option.label}
+            </Text>
+          </TouchableOpacity>
+        ))}
+      </View>
+
+      <View style={styles.filterRow}>
+        {sentimentOptions.map(option => (
+          <TouchableOpacity
+            key={option.key}
+            style={[
+              styles.filterChipSmall,
+              sentimentFilter === option.key && styles.filterChipActive,
+            ]}
+            onPress={() => setSentimentFilter(option.key)}
+          >
+            <Text
+              style={[
+                styles.filterChipText,
+                sentimentFilter === option.key && styles.filterChipTextActive,
+              ]}
+            >
+              {option.label}
+            </Text>
+          </TouchableOpacity>
+        ))}
+      </View>
+
+      <View style={styles.sortRow}>
+        {sortOptions.map(option => (
+          <TouchableOpacity
+            key={option.key}
+            style={[
+              styles.sortBtn,
+              sortMode === option.key && styles.sortBtnActive,
+            ]}
+            onPress={() => setSortMode(option.key)}
+          >
+            <Text
+              style={[
+                styles.sortBtnText,
+                sortMode === option.key && styles.sortBtnTextActive,
+              ]}
+            >
+              {option.label}
+            </Text>
+          </TouchableOpacity>
+        ))}
+      </View>
+
+      {loading ? (
+        <View style={styles.loadingPlaceholder}>
+          <Text style={styles.loadingText}>Đang tải sản phẩm...</Text>
+        </View>
+      ) : filteredProducts.length === 0 ? (
+        <View style={styles.loadingPlaceholder}>
+          <Text style={styles.loadingText}>
+            Chưa có sản phẩm nào. Hãy là người đầu tiên chia sẻ merch của bạn!
+          </Text>
+        </View>
+      ) : (
+        <View style={styles.productContainer}>
+          {filteredProducts.map(item => (
+            <ProductCard
+              key={item.id}
+              product={item}
+              onPress={() => onPressProduct(item)}
+              reviewStats={reviewStats}
+              cardStyle="grid"
+            />
+          ))}
+        </View>
+      )}
+    </>
   );
 };
 
@@ -299,6 +549,55 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: theme.colors.borderSoft,
   },
+  bannerWrapper: {
+    width: '100%',
+    height: 170,
+    borderRadius: theme.radius.xl,
+    marginVertical: theme.spacing.lg,
+    borderWidth: 1,
+    borderColor: theme.colors.borderSoft,
+    overflow: 'hidden',
+  },
+  bannerOverlay: {
+    position: 'absolute',
+    left: 16,
+    bottom: 16,
+    right: 16,
+    backgroundColor: 'rgba(0,0,0,0.45)',
+    borderRadius: 12,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+  },
+  bannerTitle: {
+    color: '#fff',
+    fontSize: 15,
+    fontWeight: '700',
+  },
+  bannerSubtitle: {
+    marginTop: 2,
+    color: '#fbbf24',
+    fontSize: 13,
+    fontWeight: '600',
+  },
+  bannerDots: {
+    position: 'absolute',
+    bottom: 10,
+    left: 0,
+    right: 0,
+    flexDirection: 'row',
+    justifyContent: 'center',
+    gap: 6,
+  },
+  bannerDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: 'rgba(255,255,255,0.4)',
+  },
+  bannerDotActive: {
+    width: 9,
+    backgroundColor: '#fff',
+  },
 
   sectionHeaderRow: {
     marginTop: theme.spacing.md,
@@ -367,6 +666,66 @@ const styles = StyleSheet.create({
     backgroundColor: theme.colors.surface,
     borderWidth: 1,
     borderColor: theme.colors.borderSoft,
+  },
+  filterRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+    marginBottom: theme.spacing.sm,
+  },
+  filterChip: {
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: theme.colors.borderSoft,
+    backgroundColor: theme.colors.surface,
+  },
+  filterChipSmall: {
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: theme.colors.borderSoft,
+    backgroundColor: theme.colors.surface,
+  },
+  filterChipActive: {
+    backgroundColor: theme.colors.primarySoft,
+    borderColor: theme.colors.primary,
+  },
+  filterChipText: {
+    fontSize: 12,
+    color: theme.colors.text,
+  },
+  filterChipTextActive: {
+    color: theme.colors.primary,
+    fontWeight: '600',
+  },
+  sortRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+    marginBottom: theme.spacing.md,
+  },
+  sortBtn: {
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: theme.colors.borderSoft,
+    backgroundColor: theme.colors.surface,
+  },
+  sortBtnActive: {
+    backgroundColor: theme.colors.primary,
+    borderColor: theme.colors.primary,
+  },
+  sortBtnText: {
+    fontSize: 12,
+    color: theme.colors.text,
+  },
+  sortBtnTextActive: {
+    color: '#fff',
+    fontWeight: '600',
   },
 });
 
