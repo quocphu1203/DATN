@@ -91,17 +91,32 @@ const MyProductsScreen: React.FC<any> = ({ navigation }) => {
             <Text style={styles.name} numberOfLines={2}>
               {item.name}
             </Text>
-            <TouchableOpacity
-              style={styles.deleteBtn}
-              onPress={() => handleDelete(item.id)}
-            >
-              <FontAwesome6
-                name="trash"
-                size={16}
-                color={theme.colors.textMuted}
-                iconStyle="solid"
-              />
-            </TouchableOpacity>
+            <View style={styles.actionIcons}>
+              <TouchableOpacity
+                style={styles.iconBtn}
+                onPress={() =>
+                  navigation.navigate('EditProduct', { product: item })
+                }
+              >
+                <FontAwesome6
+                  name="pen-to-square"
+                  size={16}
+                  color={theme.colors.textMuted}
+                  iconStyle="solid"
+                />
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={styles.iconBtn}
+                onPress={() => handleDelete(item.id)}
+              >
+                <FontAwesome6
+                  name="trash"
+                  size={16}
+                  color={theme.colors.textMuted}
+                  iconStyle="solid"
+                />
+              </TouchableOpacity>
+            </View>
           </View>
 
           {/* Status Badge */}
@@ -327,7 +342,12 @@ const styles = StyleSheet.create({
     color: theme.colors.text,
     marginRight: theme.spacing.sm,
   },
-  deleteBtn: {
+  actionIcons: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    columnGap: 4,
+  },
+  iconBtn: {
     padding: 4,
   },
   statusRow: {

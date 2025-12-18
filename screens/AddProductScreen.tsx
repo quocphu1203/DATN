@@ -16,7 +16,11 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { launchImageLibrary } from 'react-native-image-picker';
 import { useAuth } from '../contexts/AuthContext';
 import { theme } from '../theme';
-import { addProduct } from '../api/products';
+import {
+  createProductWithUrls,
+  deleteProductImageNow,
+  uploadProductImageNow,
+} from '../api/products';
 import { getCategories } from '../api/categories';
 import { Category } from '../types/category';
 
@@ -30,9 +34,19 @@ const AddProductScreen: React.FC<any> = ({ navigation }) => {
   const [categoryId, setCategoryId] = useState<string | null>(null);
   const [categories, setCategories] = useState<Category[]>([]);
   const [loadingCategories, setLoadingCategories] = useState(false);
-  const [thumbImage, setThumbImage] = useState<{ uri: string } | null>(null);
-  const [images, setImages] = useState<{ uri: string }[]>([]);
+  const [thumbImage, setThumbImage] = useState<{
+    url: string;
+    path: string;
+  } | null>(null);
+  const [images, setImages] = useState<
+    {
+      url: string;
+      path: string;
+    }[]
+  >([]);
   const [loading, setLoading] = useState(false);
+  const [uploadingThumb, setUploadingThumb] = useState(false);
+  const [uploadingImages, setUploadingImages] = useState(false);
 
   useEffect(() => {
     const fetchCategories = async () => {
@@ -57,6 +71,11 @@ const AddProductScreen: React.FC<any> = ({ navigation }) => {
   }, [categoryId]);
 
   const handlePickThumb = async () => {
+    if (!user) {
+      Alert.alert('Thông báo', 'Bạn cần đăng nhập để thêm sản phẩm.');
+      return;
+    }
+
     const result = await launchImageLibrary({
       mediaType: 'photo',
       quality: 0.8,
@@ -69,11 +88,42 @@ const AddProductScreen: React.FC<any> = ({ navigation }) => {
 
     const asset = result.assets?.[0];
     if (asset?.uri) {
-      setThumbImage({ uri: asset.uri });
+      try {
+        setUploadingThumb(true);
+        // xoá thumbnail cũ nếu có
+        if (thumbImage?.path) {
+          await deleteProductImageNow(thumbImage.path);
+        }
+        const uploaded = await uploadProductImageNow({
+          uri: asset.uri,
+          userId: user.uid,
+          kind: 'thumb',
+        });
+        setThumbImage(uploaded);
+      } catch (e: any) {
+        Alert.alert(
+          'Lỗi',
+          e?.message || 'Không thể upload ảnh thumbnail, vui lòng thử lại.',
+        );
+      } finally {
+        setUploadingThumb(false);
+      }
     }
   };
 
+  const handleRemoveThumb = async () => {
+    if (thumbImage?.path) {
+      await deleteProductImageNow(thumbImage.path);
+    }
+    setThumbImage(null);
+  };
+
   const handlePickImages = async () => {
+    if (!user) {
+      Alert.alert('Thông báo', 'Bạn cần đăng nhập để thêm sản phẩm.');
+      return;
+    }
+
     const result = await launchImageLibrary({
       mediaType: 'photo',
       quality: 0.8,
@@ -85,14 +135,43 @@ const AddProductScreen: React.FC<any> = ({ navigation }) => {
     }
 
     const assets = result.assets || [];
-    const picked = assets
-      .filter(a => !!a.uri)
-      .map(a => ({ uri: a.uri as string }));
+    const validAssets = assets.filter(a => !!a.uri);
+    if (validAssets.length === 0) return;
 
-    if (picked.length > 0) {
-      // Mỗi lần chọn lại sẽ thay thế list cũ
-      setImages(picked);
+    try {
+      setUploadingImages(true);
+
+      // Xoá toàn bộ ảnh cũ trước khi chọn lại
+      await Promise.all(images.map(img => deleteProductImageNow(img.path)));
+
+      const uploadedList = [];
+      for (let i = 0; i < validAssets.length; i++) {
+        const asset = validAssets[i];
+        const uploaded = await uploadProductImageNow({
+          uri: asset.uri as string,
+          userId: user.uid,
+          kind: 'image',
+        });
+        uploadedList.push(uploaded);
+      }
+
+      setImages(uploadedList);
+    } catch (e: any) {
+      Alert.alert(
+        'Lỗi',
+        e?.message || 'Không thể upload ảnh sản phẩm, vui lòng thử lại.',
+      );
+    } finally {
+      setUploadingImages(false);
     }
+  };
+
+  const handleRemoveImageAt = async (index: number) => {
+    const target = images[index];
+    if (target?.path) {
+      await deleteProductImageNow(target.path);
+    }
+    setImages(prev => prev.filter((_, i) => i !== index));
   };
 
   const handleSubmit = async () => {
@@ -114,7 +193,7 @@ const AddProductScreen: React.FC<any> = ({ navigation }) => {
     setLoading(true);
     try {
       const selectedCategory = categories.find(cat => cat.id === categoryId);
-      await addProduct({
+      await createProductWithUrls({
         userId: user.uid,
         name,
         description,
@@ -122,8 +201,8 @@ const AddProductScreen: React.FC<any> = ({ navigation }) => {
         price,
         categoryId,
         categoryName: selectedCategory?.name || null,
-        thumbImage,
-        images,
+        thumbUrl: thumbImage?.url || null,
+        imageUrls: images.map(img => img.url),
       });
 
       Platform.OS === 'android'
@@ -165,15 +244,17 @@ const AddProductScreen: React.FC<any> = ({ navigation }) => {
             activeOpacity={0.8}
             onPress={handlePickThumb}
           >
-            {thumbImage ? (
+            {uploadingThumb ? (
+              <ActivityIndicator color={theme.colors.primary} />
+            ) : thumbImage ? (
               <>
                 <Image
-                  source={{ uri: thumbImage.uri }}
+                  source={{ uri: thumbImage.url }}
                   style={styles.thumbPreview}
                 />
                 <TouchableOpacity
                   style={styles.removeBadge}
-                  onPress={() => setThumbImage(null)}
+                  onPress={handleRemoveThumb}
                 >
                   <Text style={styles.removeText}>✕</Text>
                 </TouchableOpacity>
@@ -190,7 +271,9 @@ const AddProductScreen: React.FC<any> = ({ navigation }) => {
         <View style={styles.block}>
           <Text style={styles.blockTitle}>Bộ sưu tập ảnh sản phẩm</Text>
           <View style={styles.imagePicker}>
-            {images.length > 0 ? (
+            {uploadingImages ? (
+              <ActivityIndicator color={theme.colors.primary} />
+            ) : images.length > 0 ? (
               <ScrollView
                 horizontal
                 nestedScrollEnabled
@@ -200,14 +283,12 @@ const AddProductScreen: React.FC<any> = ({ navigation }) => {
                 {images.map((img, index) => (
                   <View key={index} style={styles.imageItemWrapper}>
                     <Image
-                      source={{ uri: img.uri }}
+                      source={{ uri: img.url }}
                       style={styles.imagePreview}
                     />
                     <TouchableOpacity
                       style={styles.removeBadgeSmall}
-                      onPress={() =>
-                        setImages(prev => prev.filter((_, i) => i !== index))
-                      }
+                      onPress={() => handleRemoveImageAt(index)}
                     >
                       <Text style={styles.removeText}>✕</Text>
                     </TouchableOpacity>

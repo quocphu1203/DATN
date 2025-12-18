@@ -94,6 +94,106 @@ export const addProduct = async ({
 export const deleteProduct = (productId: string) =>
   database().ref(`products/${productId}`).remove();
 
+export const updateProduct = async (
+  productId: string,
+  payload: Partial<
+    Pick<
+      Product,
+      | 'name'
+      | 'description'
+      | 'price'
+      | 'productUrl'
+      | 'categoryId'
+      | 'categoryName'
+    >
+  >,
+) => {
+  const ref = database().ref(`products/${productId}`);
+  await ref.update({
+    ...payload,
+    // Sau khi sửa, có thể cần duyệt lại
+    approved: false,
+  });
+};
+
+// Upload ảnh sản phẩm ngay khi chọn, trả về url + path để có thể xoá
+export const uploadProductImageNow = async ({
+  uri,
+  userId,
+  kind,
+}: {
+  uri: string;
+  userId: string;
+  kind: 'thumb' | 'image';
+}): Promise<{ url: string; path: string }> => {
+  const timestamp = Date.now();
+  const fileName = `${kind}_${userId}_${timestamp}.jpg`;
+  const path = `productUploads/${userId}/${fileName}`;
+
+  const ref = storage().ref(path);
+  await ref.putFile(uri);
+  const url = await ref.getDownloadURL();
+
+  return { url, path };
+};
+
+export const deleteProductImageNow = async (path: string) => {
+  try {
+    const ref = storage().ref(path);
+    await ref.delete();
+  } catch (e) {
+    // bỏ qua lỗi (ví dụ file đã bị xoá)
+    console.log('deleteProductImageNow error', e);
+  }
+};
+
+// Tạo sản phẩm dùng sẵn url ảnh đã upload
+export const createProductWithUrls = async ({
+  userId,
+  name,
+  description,
+  productUrl = null,
+  price = null,
+  categoryId = null,
+  categoryName = null,
+  thumbUrl,
+  imageUrls = [],
+}: {
+  userId: string;
+  name: string;
+  description: string;
+  productUrl?: string | null;
+  price?: string | null;
+  categoryId?: string | null;
+  categoryName?: string | null;
+  thumbUrl: string | null;
+  imageUrls: string[];
+}): Promise<Product> => {
+  const productRef = database().ref('products').push();
+  const productId = productRef.key as string;
+
+  const firstImageUrl = thumbUrl || imageUrls[0] || null;
+
+  const productData: Product = {
+    id: productId,
+    name,
+    description,
+    productUrl,
+    price,
+    categoryId,
+    categoryName,
+    approved: false,
+    imageUrl: firstImageUrl,
+    images: imageUrls,
+    ownerId: userId,
+    createdAt: Date.now(),
+  };
+
+  await productRef.set(productData);
+
+  return productData;
+};
+
 export const listenApprovedProducts = (
   onData: (products: Product[]) => void,
   onError?: (error: any) => void,
