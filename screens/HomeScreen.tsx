@@ -6,6 +6,7 @@ import {
   StyleSheet,
   Image,
   ScrollView,
+  Dimensions,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAuth } from '../contexts/AuthContext';
@@ -18,6 +19,8 @@ import { getCategories } from '../api/categories';
 import { listenApprovedProducts } from '../api/products';
 import FontAwesome6 from '@react-native-vector-icons/fontawesome6';
 import ProductCard from '../components/ProductCard';
+
+const { width: SCREEN_WIDTH } = Dimensions.get('window');
 
 interface HomeScreenProps {
   navigation: any;
@@ -145,8 +148,17 @@ const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
         <BannerCarousel products={products} />
 
         {/* CATEGORY */}
-        <Text style={styles.sectionTitle}>Danh mục</Text>
-        <View style={styles.categoryList}>
+        <View style={[styles.sectionHeaderRow, styles.sectionHeaderRowInline]}>
+          <Text style={styles.sectionTitle}>Danh mục</Text>
+          <TouchableOpacity onPress={() => navigation.navigate('Categories')}>
+            <Text style={styles.linkText}>Xem tất cả</Text>
+          </TouchableOpacity>
+        </View>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.categoryList}
+        >
           {categories.map(cat => (
             <TouchableOpacity
               key={cat.id}
@@ -166,7 +178,7 @@ const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
               <Text style={styles.categoryText}>{cat.name}</Text>
             </TouchableOpacity>
           ))}
-        </View>
+        </ScrollView>
 
         {/* PRODUCT LIST */}
         <HomeProductSection
@@ -603,6 +615,11 @@ const styles = StyleSheet.create({
     marginTop: theme.spacing.md,
     marginBottom: theme.spacing.sm,
   },
+  sectionHeaderRowInline: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
 
   sectionTitle: {
     fontSize: theme.typography.heading,
@@ -614,11 +631,16 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: theme.colors.textMuted,
   },
+  linkText: {
+    fontSize: 12,
+    color: theme.colors.accent,
+    fontWeight: '600',
+  },
 
   categoryList: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
     marginBottom: theme.spacing.lg,
+    paddingRight: theme.spacing.lg,
   },
 
   categoryItem: {
@@ -629,6 +651,8 @@ const styles = StyleSheet.create({
     borderRadius: theme.radius.md,
     borderWidth: 1,
     borderColor: theme.colors.borderSoft,
+    width: (SCREEN_WIDTH - theme.spacing.lg * 2 - theme.spacing.sm * 3) / 4,
+    marginRight: theme.spacing.sm,
   },
 
   categoryIcon: {

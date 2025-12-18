@@ -10,4 +10,5 @@ export type RootStackParamList = {
   Statistics: undefined;
   Profile: undefined;
   EditProduct: { product: Product };
+  Categories: undefined;
 };
