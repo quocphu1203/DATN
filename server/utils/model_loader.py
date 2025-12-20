@@ -6,6 +6,33 @@ import pickle
 import tensorflow as tf
 from pathlib import Path
 
+# Custom layer for sentiment_analysis_model2
+@tf.keras.utils.register_keras_serializable()
+class AttentionLayer(tf.keras.layers.Layer):
+    def __init__(self, **kwargs):
+        super().__init__(**kwargs)
+        self.supports_masking = True
+
+    def call(self, inputs, mask=None):
+        # inputs: (batch, time_steps, hidden_dim)
+        score = tf.nn.tanh(inputs)
+
+        if mask is not None:
+            mask = tf.cast(mask, tf.float32)
+            mask = tf.expand_dims(mask, axis=-1)
+            score *= mask
+
+
+        attention_weights = tf.nn.softmax(score, axis=1)
+        context_vector = tf.reduce_sum(attention_weights * inputs, axis=1)
+
+        return context_vector
+
+    def compute_mask(self, inputs, mask=None):
+        # The AttentionLayer consumes the mask to produce a context vector,
+        # so mask propagation should stop here.
+        return None
+
 # Global variables
 _loaded_model = None
 _tokenizer = None
@@ -14,7 +41,7 @@ _max_len = 100
 # Paths
 BASE_DIR = Path(__file__).parent.parent
 MODELS_DIR = BASE_DIR / "models"
-MODEL_PATH = MODELS_DIR / "sentiment_analysis_model1.h5"
+MODEL_PATH = MODELS_DIR / "sentiment_analysis_model2.h5"
 TOKENIZER_PATH = MODELS_DIR / "tokenizer.pkl"
 CONFIG_PATH = MODELS_DIR / "model_config.pkl"
 
