@@ -128,11 +128,18 @@ const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
             {/* User / Sign Out */}
             <TouchableOpacity
               style={styles.headerIconBtn}
-              onPress={() =>
-                user
-                  ? navigation.navigate('Profile')
-                  : navigation.navigate('Login')
-              }
+              onPress={() => {
+                if (user) {
+                  navigation.navigate('Profile');
+                } else {
+                  const parent = navigation.getParent();
+                  if (parent) {
+                    parent.navigate('Login');
+                  } else {
+                    navigation.navigate('Login');
+                  }
+                }
+              }}
             >
               <FontAwesome6
                 name="user"

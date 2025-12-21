@@ -223,38 +223,49 @@ const ProductDetail: React.FC<ProductDetailProps> = ({ route, navigation }) => {
       </View>
 
       {/* BOTTOM BUTTONS */}
-      <View style={styles.bottomBar}>
-        <TouchableOpacity
-          style={[
-            styles.secondaryBtn,
-            isInWishlist && styles.secondaryBtnActive,
-          ]}
-          onPress={handleToggleWishlist}
-          disabled={wishlistLoading}
-        >
-          <FontAwesome6
-            name={isInWishlist ? 'heart' : 'heart'}
-            size={16}
-            color={isInWishlist ? theme.colors.primary : theme.colors.textMuted}
-            iconStyle="solid"
-            style={styles.wishlistIcon}
-          />
-          <Text
+      {user ? (
+        <View style={styles.bottomBar}>
+          <TouchableOpacity
             style={[
-              styles.secondaryBtnText,
-              isInWishlist && styles.secondaryBtnTextActive,
+              styles.secondaryBtn,
+              isInWishlist && styles.secondaryBtnActive,
             ]}
+            onPress={handleToggleWishlist}
+            disabled={wishlistLoading}
           >
-            {isInWishlist ? 'Đã thêm' : 'Thêm vào wish-list'}
-          </Text>
-        </TouchableOpacity>
-        <TouchableOpacity
-          style={styles.primaryBtn}
-          onPress={() => navigation.navigate('ProductReviews', { product })}
-        >
-          <Text style={styles.primaryBtnText}>Viết đánh giá</Text>
-        </TouchableOpacity>
-      </View>
+            <FontAwesome6
+              name={isInWishlist ? 'heart' : 'heart'}
+              size={16}
+              color={isInWishlist ? theme.colors.primary : theme.colors.textMuted}
+              iconStyle="solid"
+              style={styles.wishlistIcon}
+            />
+            <Text
+              style={[
+                styles.secondaryBtnText,
+                isInWishlist && styles.secondaryBtnTextActive,
+              ]}
+            >
+              {isInWishlist ? 'Đã thêm' : 'Thêm vào wish-list'}
+            </Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={styles.primaryBtn}
+            onPress={() => navigation.navigate('ProductReviews', { product })}
+          >
+            <Text style={styles.primaryBtnText}>Viết đánh giá</Text>
+          </TouchableOpacity>
+        </View>
+      ) : (
+        <View style={styles.bottomBar}>
+          <TouchableOpacity
+            style={styles.primaryBtn}
+            onPress={() => navigation.navigate('ProductReviews', { product })}
+          >
+            <Text style={styles.primaryBtnText}>Xem tất cả đánh giá</Text>
+          </TouchableOpacity>
+        </View>
+      )}
     </ScrollView>
   );
 };

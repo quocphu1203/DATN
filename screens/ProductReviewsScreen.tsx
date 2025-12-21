@@ -725,101 +725,125 @@ const ProductReviewsScreen: React.FC<ProductReviewsScreenProps> = ({
         })}
 
         {/* WRITE REVIEW */}
-        <View style={styles.writeSection}>
-          <Text style={styles.sectionTitle}>Viết đánh giá của bạn</Text>
+        {user ? (
+          <View style={styles.writeSection}>
+            <Text style={styles.sectionTitle}>Viết đánh giá của bạn</Text>
 
-          <Text style={styles.label}>Nội dung đánh giá</Text>
-          <TextInput
-            style={[styles.input, styles.textArea]}
-            placeholder="Chia sẻ cảm nhận của bạn về chất lượng, chi tiết, màu sơn, trải nghiệm sử dụng..."
-            placeholderTextColor={theme.colors.textMuted}
-            multiline
-            value={content}
-            onChangeText={setContent}
-          />
+            <Text style={styles.label}>Nội dung đánh giá</Text>
+            <TextInput
+              style={[styles.input, styles.textArea]}
+              placeholder="Chia sẻ cảm nhận của bạn về chất lượng, chi tiết, màu sơn, trải nghiệm sử dụng..."
+              placeholderTextColor={theme.colors.textMuted}
+              multiline
+              value={content}
+              onChangeText={setContent}
+            />
 
-          <Text style={styles.label}>Video hoặc audio (tuỳ chọn)</Text>
+            <Text style={styles.label}>Video hoặc audio (tuỳ chọn)</Text>
 
-          <View style={styles.mediaButtonsRow}>
-            <TouchableOpacity
-              style={styles.mediaButton}
-              onPress={handleRecordVideo}
-            >
-              <Text style={styles.mediaButtonText}>Quay video</Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={styles.mediaButton}
-              onPress={handlePickVideoFromLibrary}
-            >
-              <Text style={styles.mediaButtonText}>Chọn video</Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={styles.mediaButton}
-              onPress={handlePickAudio}
-            >
-              <Text style={styles.mediaButtonText}>Audio</Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={[
-                styles.mediaButton,
-                isRecording && { backgroundColor: theme.colors.danger },
-              ]}
-              onPress={
-                isRecording ? handleStopRecordAudio : handleStartRecordAudio
-              }
-            >
-              <Text style={styles.mediaButtonText}>
-                {isRecording ? `Dừng (${recordTime})` : 'Ghi âm'}
-              </Text>
-            </TouchableOpacity>
-          </View>
-
-          {selectedAudioFile ? (
-            <View style={styles.audioPreviewRow}>
-              <Text style={styles.audioPreviewText}>
-                Đã chọn audio: {selectedAudioFile.name}
-              </Text>
+            <View style={styles.mediaButtonsRow}>
               <TouchableOpacity
-                style={styles.audioRemoveBtn}
-                onPress={() => {
-                  setSelectedAudioFile(null);
-                  setMediaUrl('');
-                }}
+                style={styles.mediaButton}
+                onPress={handleRecordVideo}
               >
-                <Text style={styles.audioRemoveText}>Bỏ chọn</Text>
+                <Text style={styles.mediaButtonText}>Quay video</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={styles.mediaButton}
+                onPress={handlePickVideoFromLibrary}
+              >
+                <Text style={styles.mediaButtonText}>Chọn video</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={styles.mediaButton}
+                onPress={handlePickAudio}
+              >
+                <Text style={styles.mediaButtonText}>Audio</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[
+                  styles.mediaButton,
+                  isRecording && { backgroundColor: theme.colors.danger },
+                ]}
+                onPress={
+                  isRecording ? handleStopRecordAudio : handleStartRecordAudio
+                }
+              >
+                <Text style={styles.mediaButtonText}>
+                  {isRecording ? `Dừng (${recordTime})` : 'Ghi âm'}
+                </Text>
               </TouchableOpacity>
             </View>
-          ) : null}
 
-          <TouchableOpacity
-            style={styles.submitButton}
-            onPress={handleSubmitReview}
-            disabled={submitting || transcribing}
-          >
-            <Text style={styles.submitText}>
-              {submitting
-                ? 'Đang gửi...'
-                : transcribing
-                ? 'Đang chuyển giọng nói thành văn bản...'
-                : editingReviewId
-                ? 'Sửa đánh giá'
-                : 'Gửi đánh giá'}
-            </Text>
-          </TouchableOpacity>
-          {editingReviewId ? (
+            {selectedAudioFile ? (
+              <View style={styles.audioPreviewRow}>
+                <Text style={styles.audioPreviewText}>
+                  Đã chọn audio: {selectedAudioFile.name}
+                </Text>
+                <TouchableOpacity
+                  style={styles.audioRemoveBtn}
+                  onPress={() => {
+                    setSelectedAudioFile(null);
+                    setMediaUrl('');
+                  }}
+                >
+                  <Text style={styles.audioRemoveText}>Bỏ chọn</Text>
+                </TouchableOpacity>
+              </View>
+            ) : null}
+
             <TouchableOpacity
-              style={styles.cancelEditBtn}
-              onPress={() => {
-                setEditingReviewId(null);
-                setContent('');
-                setMediaUrl('');
-              }}
-              disabled={submitting}
+              style={styles.submitButton}
+              onPress={handleSubmitReview}
+              disabled={submitting || transcribing}
             >
-              <Text style={styles.cancelEditText}>Huỷ chỉnh sửa</Text>
+              <Text style={styles.submitText}>
+                {submitting
+                  ? 'Đang gửi...'
+                  : transcribing
+                  ? 'Đang chuyển giọng nói thành văn bản...'
+                  : editingReviewId
+                  ? 'Sửa đánh giá'
+                  : 'Gửi đánh giá'}
+              </Text>
             </TouchableOpacity>
-          ) : null}
-        </View>
+            {editingReviewId ? (
+              <TouchableOpacity
+                style={styles.cancelEditBtn}
+                onPress={() => {
+                  setEditingReviewId(null);
+                  setContent('');
+                  setMediaUrl('');
+                }}
+                disabled={submitting}
+              >
+                <Text style={styles.cancelEditText}>Huỷ chỉnh sửa</Text>
+              </TouchableOpacity>
+            ) : null}
+          </View>
+        ) : (
+          <View style={styles.writeSection}>
+            <Text style={styles.sectionTitle}>Viết đánh giá của bạn</Text>
+            <View style={styles.loginPromptContainer}>
+              <Text style={styles.loginPromptText}>
+                Vui lòng đăng nhập để viết đánh giá
+              </Text>
+              <TouchableOpacity
+                style={styles.loginButton}
+                onPress={() => {
+                  const parent = navigation.getParent();
+                  if (parent) {
+                    parent.navigate('Login');
+                  } else {
+                    navigation.navigate('Login');
+                  }
+                }}
+              >
+                <Text style={styles.loginButtonText}>Đăng nhập</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        )}
       </ScrollView>
     </SafeAreaView>
   );
@@ -1278,6 +1302,32 @@ const styles = StyleSheet.create({
   reviewSortBtnActive: {
     backgroundColor: theme.colors.primary,
     borderColor: theme.colors.primary,
+  },
+  loginPromptContainer: {
+    marginTop: theme.spacing.md,
+    padding: theme.spacing.lg,
+    backgroundColor: theme.colors.surface,
+    borderRadius: theme.radius.lg,
+    borderWidth: 1,
+    borderColor: theme.colors.borderSoft,
+    alignItems: 'center',
+  },
+  loginPromptText: {
+    fontSize: 14,
+    color: theme.colors.textMuted,
+    marginBottom: theme.spacing.md,
+    textAlign: 'center',
+  },
+  loginButton: {
+    backgroundColor: theme.colors.primary,
+    paddingVertical: 12,
+    paddingHorizontal: 24,
+    borderRadius: theme.radius.lg,
+  },
+  loginButtonText: {
+    color: '#fff',
+    fontWeight: '700',
+    fontSize: 14,
   },
   reviewSortBtnText: {
     fontSize: 12,

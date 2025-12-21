@@ -15,7 +15,7 @@ const ProfileScreen: React.FC<any> = ({ navigation }) => {
 
   const handleLogout = async () => {
     await signOut();
-    navigation.replace('Login');
+    // Navigation will be handled automatically by AppNavigator when user state changes
   };
 
   return (
