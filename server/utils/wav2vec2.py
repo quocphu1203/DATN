@@ -1,5 +1,5 @@
 
-
+from faster_whisper import WhisperModel
 from transformers import pipeline, AutoProcessor, AutoModelForPreTraining
 import os
 import ffmpeg
@@ -7,6 +7,10 @@ import tempfile
 from typing import Optional
 from fastapi import UploadFile
 
+MODEL_SIZE = "small"
+DEVICE = "cpu"
+COMPUTE_TYPE = "int8"
+model = WhisperModel(MODEL_SIZE, device=DEVICE, compute_type=COMPUTE_TYPE)
 
 pipe = pipeline("automatic-speech-recognition",
                 model="ginpham614/wav2vec2-large-xlsr-53-vietnamese-finetuned-demo-v2.0-colab")
@@ -51,7 +55,16 @@ def transcribe_audio(upload: UploadFile):
         if processed_audio_path is None:
             raise Exception("Error processing audio file")
 
+        segments, info = model.transcribe(
+            temp_audio_path,
+            beam_size=5,
+            language="vi",
+            vad_filter=True
+        )
+
         result = pipe(processed_audio_path)
+        result["text"] = " ".join(
+            [segment.text for segment in segments]).strip()
         return result["text"]
 
     finally:
