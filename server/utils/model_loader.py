@@ -13,32 +13,24 @@ class AttentionLayer(tf.keras.layers.Layer):
         super().__init__(**kwargs)
         self.supports_masking = True
 
-    def build(self, input_shape):
-        self.W = self.add_weight(
-            name="att_weight",
-            shape=(input_shape[-1], 1),
-            initializer="glorot_uniform",
-            trainable=True
-        )
-        super().build(input_shape)
-
     def call(self, inputs, mask=None):
         # inputs: (batch, time_steps, hidden_dim)
-
-        # (batch, time_steps, 1)
-        score = tf.matmul(inputs, self.W)
+        score = tf.nn.tanh(inputs)
 
         if mask is not None:
             mask = tf.cast(mask, tf.float32)
-            mask = tf.expand_dims(mask, -1)
-            score += (1.0 - mask) * -1e9 
+            mask = tf.expand_dims(mask, axis=-1)
+            score *= mask
+
 
         attention_weights = tf.nn.softmax(score, axis=1)
-
         context_vector = tf.reduce_sum(attention_weights * inputs, axis=1)
+
         return context_vector
 
     def compute_mask(self, inputs, mask=None):
+        # The AttentionLayer consumes the mask to produce a context vector,
+        # so mask propagation should stop here.
         return None
 
 
@@ -50,7 +42,7 @@ _max_len = 100
 # Paths
 BASE_DIR = Path(__file__).parent.parent
 MODELS_DIR = BASE_DIR / "models"
-MODEL_PATH = MODELS_DIR / "sentiment_analysis_model.h5"
+MODEL_PATH = MODELS_DIR / "sentiment_analysis_model2.h5"
 TOKENIZER_PATH = MODELS_DIR / "tokenizer.pkl"
 CONFIG_PATH = MODELS_DIR / "model_config.pkl"
 
