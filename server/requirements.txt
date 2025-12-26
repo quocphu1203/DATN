@@ -6,4 +6,4 @@ pydantic
 python-multipart
 ffmpeg-python
 transformers
-
+faster-whisper
