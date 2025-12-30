@@ -10,7 +10,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useApprovedProducts } from '../hooks/useApprovedProducts';
 import { useReviewStats } from '../hooks/useReviewStats';
-import { theme } from '../theme';
+import { useTheme, makeThemedStyles } from '../theme';
 import ProductCard from '../components/ProductCard';
 import FontAwesome6 from '@react-native-vector-icons/fontawesome6';
 
@@ -19,6 +19,8 @@ type SentimentFilter = 'all' | 'positive' | 'neutral' | 'negative';
 type SortMode = 'newest' | 'rating' | 'reviews';
 
 const CategoryProductsScreen: React.FC<any> = ({ route, navigation }) => {
+  const { theme } = useTheme();
+  const styles = useStyles();
   const { categoryId, categoryName } = route.params || {};
 
   const { products, loading } = useApprovedProducts();
@@ -186,7 +188,7 @@ const CategoryProductsScreen: React.FC<any> = ({ route, navigation }) => {
               onChangeText={setKeyword}
               placeholder="Tìm kiếm sản phẩm..."
               style={styles.searchInput}
-              placeholderTextColor={styles.placeholderTextColor.color}
+              placeholderTextColor={theme.colors.textMuted}
             />
 
             {/* PRICE FILTERS */}
@@ -199,7 +201,7 @@ const CategoryProductsScreen: React.FC<any> = ({ route, navigation }) => {
                   placeholder="0"
                   keyboardType="numeric"
                   style={styles.priceInput}
-                  placeholderTextColor={styles.placeholderTextColor.color}
+                  placeholderTextColor={theme.colors.textMuted}
                 />
               </View>
               <View style={styles.priceInputContainer}>
@@ -210,7 +212,7 @@ const CategoryProductsScreen: React.FC<any> = ({ route, navigation }) => {
                   placeholder="∞"
                   keyboardType="numeric"
                   style={styles.priceInput}
-                  placeholderTextColor={styles.placeholderTextColor.color}
+                  placeholderTextColor={theme.colors.textMuted}
                 />
               </View>
             </View>
@@ -336,133 +338,132 @@ const CategoryProductsScreen: React.FC<any> = ({ route, navigation }) => {
 
 export default CategoryProductsScreen;
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: theme.colors.background,
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: theme.spacing.lg,
-    paddingVertical: theme.spacing.md,
-    borderBottomWidth: 1,
-    borderBottomColor: theme.colors.borderSoft,
-  },
-  backBtn: {
-    width: 40,
-    height: 40,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  headerTitle: {
-    flex: 1,
-    fontSize: 18,
-    fontWeight: '700',
-    color: theme.colors.text,
-    textAlign: 'center',
-  },
-  content: {
-    padding: theme.spacing.lg,
-  },
-  searchInput: {
-    backgroundColor: theme.colors.surface,
-    borderRadius: theme.radius.lg,
-    padding: 12,
-    borderWidth: 1,
-    borderColor: theme.colors.borderSoft,
-    marginBottom: theme.spacing.md,
-    color: theme.colors.text,
-  },
-  priceFilterRow: {
-    flexDirection: 'row',
-    gap: theme.spacing.sm,
-    marginBottom: theme.spacing.md,
-  },
-  priceInputContainer: {
-    flex: 1,
-  },
-  priceLabel: {
-    fontSize: 12,
-    color: theme.colors.textMuted,
-    marginBottom: 4,
-  },
-  priceInput: {
-    backgroundColor: theme.colors.surface,
-    borderRadius: theme.radius.md,
-    padding: 10,
-    borderWidth: 1,
-    borderColor: theme.colors.borderSoft,
-    color: theme.colors.text,
-  },
-  filterRow: {
-    flexDirection: 'row',
-    marginBottom: theme.spacing.md,
-    gap: 8,
-  },
-  filterBtn: {
-    paddingVertical: 6,
-    paddingHorizontal: 12,
-    borderRadius: 20,
-    borderWidth: 1,
-    borderColor: theme.colors.borderSoft,
-  },
-  filterBtnActive: {
-    backgroundColor: theme.colors.primarySoft,
-    borderColor: theme.colors.primary,
-  },
-  filterBtnText: {
-    color: theme.colors.text,
-    fontSize: 12,
-  },
-  filterBtnTextActive: {
-    color: theme.colors.primary,
-    fontWeight: '600',
-  },
-  filterBtnSmall: {
-    paddingVertical: 4,
-    paddingHorizontal: 10,
-    borderRadius: 20,
-    borderWidth: 1,
-    borderColor: theme.colors.borderSoft,
-  },
-  sortRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-    marginBottom: theme.spacing.md,
-  },
-  sortBtn: {
-    paddingVertical: 6,
-    paddingHorizontal: 12,
-    borderRadius: 20,
-    borderWidth: 1,
-    borderColor: theme.colors.borderSoft,
-    backgroundColor: theme.colors.surface,
-  },
-  sortBtnActive: {
-    backgroundColor: theme.colors.primary,
-    borderColor: theme.colors.primary,
-  },
-  sortBtnText: {
-    fontSize: 12,
-    color: theme.colors.text,
-  },
-  sortBtnTextActive: {
-    color: '#fff',
-    fontWeight: '600',
-  },
-  row: {
-    justifyContent: 'space-between',
-    marginBottom: theme.spacing.md,
-  },
-  textMuted: {
-    textAlign: 'center',
-    color: theme.colors.textMuted,
-    marginTop: 20,
-  },
-  placeholderTextColor: {
-    color: theme.colors.textMuted,
-  },
-});
+const useStyles = makeThemedStyles(theme =>
+  StyleSheet.create({
+    container: {
+      flex: 1,
+      backgroundColor: theme.colors.background,
+    },
+    header: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      paddingHorizontal: theme.spacing.lg,
+      paddingVertical: theme.spacing.md,
+      borderBottomWidth: 1,
+      borderBottomColor: theme.colors.borderSoft,
+    },
+    backBtn: {
+      width: 40,
+      height: 40,
+      justifyContent: 'center',
+      alignItems: 'center',
+    },
+    headerTitle: {
+      flex: 1,
+      fontSize: 18,
+      fontWeight: '700',
+      color: theme.colors.text,
+      textAlign: 'center',
+    },
+    content: {
+      padding: theme.spacing.lg,
+    },
+    searchInput: {
+      backgroundColor: theme.colors.surface,
+      borderRadius: theme.radius.lg,
+      padding: 12,
+      borderWidth: 1,
+      borderColor: theme.colors.borderSoft,
+      marginBottom: theme.spacing.md,
+      color: theme.colors.text,
+    },
+    priceFilterRow: {
+      flexDirection: 'row',
+      gap: theme.spacing.sm,
+      marginBottom: theme.spacing.md,
+    },
+    priceInputContainer: {
+      flex: 1,
+    },
+    priceLabel: {
+      fontSize: 12,
+      color: theme.colors.textMuted,
+      marginBottom: 4,
+    },
+    priceInput: {
+      backgroundColor: theme.colors.surface,
+      borderRadius: theme.radius.md,
+      padding: 10,
+      borderWidth: 1,
+      borderColor: theme.colors.borderSoft,
+      color: theme.colors.text,
+    },
+    filterRow: {
+      flexDirection: 'row',
+      marginBottom: theme.spacing.md,
+      gap: 8,
+    },
+    filterBtn: {
+      paddingVertical: 6,
+      paddingHorizontal: 12,
+      borderRadius: 20,
+      borderWidth: 1,
+      borderColor: theme.colors.borderSoft,
+    },
+    filterBtnActive: {
+      backgroundColor: theme.colors.primarySoft,
+      borderColor: theme.colors.primary,
+    },
+    filterBtnText: {
+      color: theme.colors.text,
+      fontSize: 12,
+    },
+    filterBtnTextActive: {
+      color: theme.colors.primary,
+      fontWeight: '600',
+    },
+    filterBtnSmall: {
+      paddingVertical: 4,
+      paddingHorizontal: 10,
+      borderRadius: 20,
+      borderWidth: 1,
+      borderColor: theme.colors.borderSoft,
+    },
+    sortRow: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      gap: 8,
+      marginBottom: theme.spacing.md,
+    },
+    sortBtn: {
+      paddingVertical: 6,
+      paddingHorizontal: 12,
+      borderRadius: 20,
+      borderWidth: 1,
+      borderColor: theme.colors.borderSoft,
+      backgroundColor: theme.colors.surface,
+    },
+    sortBtnActive: {
+      backgroundColor: theme.colors.primary,
+      borderColor: theme.colors.primary,
+    },
+    sortBtnText: {
+      fontSize: 12,
+      color: theme.colors.text,
+    },
+    sortBtnTextActive: {
+      color: theme.colors.surface,
+      fontWeight: '600',
+    },
+    row: {
+      justifyContent: 'space-between',
+      marginBottom: theme.spacing.md,
+    },
+    textMuted: {
+      textAlign: 'center',
+      color: theme.colors.textMuted,
+      marginTop: 20,
+    },
+  }),
+);

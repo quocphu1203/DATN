@@ -1,6 +1,6 @@
 import React from 'react';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-import { theme } from '../theme';
+import { useTheme } from '../theme';
 import FontAwesome6 from '@react-native-vector-icons/fontawesome6';
 import HomeScreen from '../screens/HomeScreen';
 import SearchResultScreen from '../screens/SearchResultScreen';
@@ -12,7 +12,21 @@ export type PublicBottomTabParamList = {
 
 const Tab = createBottomTabNavigator<PublicBottomTabParamList>();
 
+const HomeIcon = ({ color, size }: { color: string; size: number }) => (
+  <FontAwesome6 name="house" size={size} color={color} iconStyle="solid" />
+);
+
+const SearchIcon = ({ color, size }: { color: string; size: number }) => (
+  <FontAwesome6
+    name="magnifying-glass"
+    size={size}
+    color={color}
+    iconStyle="solid"
+  />
+);
+
 const PublicBottomTabNavigator = () => {
+  const { theme } = useTheme();
   return (
     <Tab.Navigator
       screenOptions={{
@@ -38,30 +52,16 @@ const PublicBottomTabNavigator = () => {
         component={HomeScreen}
         options={{
           tabBarLabel: 'Trang chủ',
-          tabBarIcon: ({ color, size }) => (
-            <FontAwesome6
-              name="house"
-              size={size}
-              color={color}
-              iconStyle="solid"
-            />
-          ),
+          tabBarIcon: HomeIcon,
         }}
       />
       <Tab.Screen
         name="SearchTab"
         component={SearchResultScreen}
+        initialParams={{ keyword: '' }}
         options={{
           tabBarLabel: 'Tìm kiếm',
-          tabBarIcon: ({ color, size }) => (
-            <FontAwesome6
-              name="magnifying-glass"
-              size={size}
-              color={color}
-              iconStyle="solid"
-            />
-          ),
-          initialParams: { keyword: '' },
+          tabBarIcon: SearchIcon,
         }}
       />
     </Tab.Navigator>
@@ -69,4 +69,3 @@ const PublicBottomTabNavigator = () => {
 };
 
 export default PublicBottomTabNavigator;
-

@@ -15,7 +15,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { launchImageLibrary } from 'react-native-image-picker';
 import { useAuth } from '../contexts/AuthContext';
-import { theme } from '../theme';
+import { useTheme, Theme } from '../theme';
 import {
   createProductWithUrls,
   deleteProductImageNow,
@@ -26,6 +26,7 @@ import { Category } from '../types/category';
 
 const AddProductScreen: React.FC<any> = ({ navigation }) => {
   const { user } = useAuth();
+  const { theme } = useTheme();
 
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
@@ -227,20 +228,20 @@ const AddProductScreen: React.FC<any> = ({ navigation }) => {
   };
 
   return (
-    <SafeAreaView style={styles.container}>
-      <ScrollView contentContainerStyle={styles.scroll}>
-        <View style={styles.header}>
-          <Text style={styles.title}>Thêm anime merch</Text>
-          <Text style={styles.subtitle}>
+    <SafeAreaView style={styles(theme).container}>
+      <ScrollView contentContainerStyle={styles(theme).scroll}>
+        <View style={styles(theme).header}>
+          <Text style={styles(theme).title}>Thêm anime merch</Text>
+          <Text style={styles(theme).subtitle}>
             Chia sẻ figure, poster, phụ kiện anime mà bạn yêu thích
           </Text>
         </View>
 
         {/* Ảnh thumbnail */}
-        <View style={styles.block}>
-          <Text style={styles.blockTitle}>Ảnh thumbnail</Text>
+        <View style={styles(theme).block}>
+          <Text style={styles(theme).blockTitle}>Ảnh thumbnail</Text>
           <TouchableOpacity
-            style={styles.imagePicker}
+            style={styles(theme).imagePicker}
             activeOpacity={0.8}
             onPress={handlePickThumb}
           >
@@ -250,17 +251,17 @@ const AddProductScreen: React.FC<any> = ({ navigation }) => {
               <>
                 <Image
                   source={{ uri: thumbImage.url }}
-                  style={styles.thumbPreview}
+                  style={styles(theme).thumbPreview}
                 />
                 <TouchableOpacity
-                  style={styles.removeBadge}
+                  style={styles(theme).removeBadge}
                   onPress={handleRemoveThumb}
                 >
-                  <Text style={styles.removeText}>✕</Text>
+                  <Text style={styles(theme).removeText}>✕</Text>
                 </TouchableOpacity>
               </>
             ) : (
-              <Text style={styles.imagePickerText}>
+              <Text style={styles(theme).imagePickerText}>
                 Chạm để chọn ảnh thumbnail nổi bật
               </Text>
             )}
@@ -268,9 +269,9 @@ const AddProductScreen: React.FC<any> = ({ navigation }) => {
         </View>
 
         {/* Danh sách ảnh sản phẩm */}
-        <View style={styles.block}>
-          <Text style={styles.blockTitle}>Bộ sưu tập ảnh sản phẩm</Text>
-          <View style={styles.imagePicker}>
+        <View style={styles(theme).block}>
+          <Text style={styles(theme).blockTitle}>Bộ sưu tập ảnh sản phẩm</Text>
+          <View style={styles(theme).imagePicker}>
             {uploadingImages ? (
               <ActivityIndicator color={theme.colors.primary} />
             ) : images.length > 0 ? (
@@ -278,35 +279,35 @@ const AddProductScreen: React.FC<any> = ({ navigation }) => {
                 horizontal
                 nestedScrollEnabled
                 showsHorizontalScrollIndicator={false}
-                contentContainerStyle={styles.imageScrollContent}
+                contentContainerStyle={styles(theme).imageScrollContent}
               >
                 {images.map((img, index) => (
-                  <View key={index} style={styles.imageItemWrapper}>
+                  <View key={index} style={styles(theme).imageItemWrapper}>
                     <Image
                       source={{ uri: img.url }}
-                      style={styles.imagePreview}
+                      style={styles(theme).imagePreview}
                     />
                     <TouchableOpacity
-                      style={styles.removeBadgeSmall}
+                      style={styles(theme).removeBadgeSmall}
                       onPress={() => handleRemoveImageAt(index)}
                     >
-                      <Text style={styles.removeText}>✕</Text>
+                      <Text style={styles(theme).removeText}>✕</Text>
                     </TouchableOpacity>
                   </View>
                 ))}
               </ScrollView>
             ) : (
-              <Text style={styles.imagePickerText}>
+              <Text style={styles(theme).imagePickerText}>
                 Chưa có ảnh. Nhấn nút bên dưới để chọn thêm nhiều góc chụp.
               </Text>
             )}
           </View>
           <TouchableOpacity
-            style={styles.secondaryButton}
+            style={styles(theme).secondaryButton}
             activeOpacity={0.8}
             onPress={handlePickImages}
           >
-            <Text style={styles.secondaryButtonText}>
+            <Text style={styles(theme).secondaryButtonText}>
               {images.length > 0
                 ? 'Chọn lại ảnh sản phẩm'
                 : 'Chọn ảnh sản phẩm'}
@@ -315,9 +316,9 @@ const AddProductScreen: React.FC<any> = ({ navigation }) => {
         </View>
 
         {/* Tên sản phẩm */}
-        <Text style={styles.label}>Tên sản phẩm</Text>
+        <Text style={styles(theme).label}>Tên sản phẩm</Text>
         <TextInput
-          style={styles.input}
+          style={styles(theme).input}
           placeholder="Ví dụ: Figure Gojo Satoru 1/7 Scale"
           placeholderTextColor={theme.colors.textMuted}
           value={name}
@@ -325,24 +326,25 @@ const AddProductScreen: React.FC<any> = ({ navigation }) => {
         />
 
         {/* Danh mục */}
-        <Text style={styles.label}>Danh mục</Text>
-        <View style={styles.categoryRow}>
+        <Text style={styles(theme).label}>Danh mục</Text>
+        <View style={styles(theme).categoryRow}>
           {loadingCategories ? (
-            <Text style={styles.loadingText}>Đang tải danh mục...</Text>
+            <Text style={styles(theme).loadingText}>Đang tải danh mục...</Text>
           ) : (
             categories.map(cat => (
               <TouchableOpacity
                 key={cat.id}
                 style={[
-                  styles.categoryChip,
-                  categoryId === cat.id && styles.categoryChipActive,
+                  styles(theme).categoryChip,
+                  categoryId === cat.id && styles(theme).categoryChipActive,
                 ]}
                 onPress={() => setCategoryId(cat.id)}
               >
                 <Text
                   style={[
-                    styles.categoryChipText,
-                    categoryId === cat.id && styles.categoryChipTextActive,
+                    styles(theme).categoryChipText,
+                    categoryId === cat.id &&
+                      styles(theme).categoryChipTextActive,
                   ]}
                 >
                   {cat.name}
@@ -353,9 +355,9 @@ const AddProductScreen: React.FC<any> = ({ navigation }) => {
         </View>
 
         {/* Giá */}
-        <Text style={styles.label}>Giá (tuỳ chọn)</Text>
+        <Text style={styles(theme).label}>Giá (tuỳ chọn)</Text>
         <TextInput
-          style={styles.input}
+          style={styles(theme).input}
           placeholder="Ví dụ: 1.200.000đ"
           placeholderTextColor={theme.colors.textMuted}
           value={price}
@@ -364,9 +366,9 @@ const AddProductScreen: React.FC<any> = ({ navigation }) => {
         />
 
         {/* URL sản phẩm */}
-        <Text style={styles.label}>Đường dẫn sản phẩm (tuỳ chọn)</Text>
+        <Text style={styles(theme).label}>Đường dẫn sản phẩm (tuỳ chọn)</Text>
         <TextInput
-          style={styles.input}
+          style={styles(theme).input}
           placeholder="https://..."
           placeholderTextColor={theme.colors.textMuted}
           value={productUrl}
@@ -375,9 +377,9 @@ const AddProductScreen: React.FC<any> = ({ navigation }) => {
         />
 
         {/* Mô tả */}
-        <Text style={styles.label}>Mô tả</Text>
+        <Text style={styles(theme).label}>Mô tả</Text>
         <TextInput
-          style={[styles.input, styles.textArea]}
+          style={[styles(theme).input, styles(theme).textArea]}
           placeholder="Chia sẻ cảm nhận, chất lượng, chi tiết nhân vật, hãng sản xuất..."
           placeholderTextColor={theme.colors.textMuted}
           value={description}
@@ -387,14 +389,14 @@ const AddProductScreen: React.FC<any> = ({ navigation }) => {
         />
 
         <TouchableOpacity
-          style={styles.submitButton}
+          style={styles(theme).submitButton}
           onPress={handleSubmit}
           disabled={loading}
         >
           {loading ? (
             <ActivityIndicator color="#fff" />
           ) : (
-            <Text style={styles.submitText}>Lưu merch</Text>
+            <Text style={styles(theme).submitText}>Lưu merch</Text>
           )}
         </TouchableOpacity>
       </ScrollView>
@@ -404,173 +406,174 @@ const AddProductScreen: React.FC<any> = ({ navigation }) => {
 
 export default AddProductScreen;
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: theme.colors.background,
-  },
-  scroll: {
-    padding: 16,
-    paddingBottom: 32,
-  },
-  header: {
-    marginBottom: 16,
-  },
-  title: {
-    fontSize: 22,
-    fontWeight: '700',
-    color: theme.colors.text,
-  },
-  subtitle: {
-    marginTop: 4,
-    fontSize: 13,
-    color: theme.colors.textMuted,
-  },
-  block: {
-    marginBottom: 16,
-  },
-  blockTitle: {
-    fontSize: 14,
-    fontWeight: '600',
-    marginBottom: 6,
-    color: theme.colors.text,
-  },
-  imagePicker: {
-    height: 140,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: theme.colors.borderSoft,
-    backgroundColor: theme.colors.surface,
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginBottom: 16,
-    overflow: 'hidden',
-  },
-  thumbPreview: {
-    width: '100%',
-    height: '100%',
-  },
-  imageScrollContent: {
-    alignItems: 'center',
-    paddingHorizontal: 10,
-  },
-  imagePreview: {
-    width: 80,
-    height: 80,
-    borderRadius: 10,
-  },
-  imageItemWrapper: {
-    width: 90,
-    height: 90,
-    marginRight: 10,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  imagePickerText: {
-    color: theme.colors.textMuted,
-    textAlign: 'center',
-    fontSize: 13,
-  },
-  label: {
-    fontSize: 14,
-    fontWeight: '600',
-    marginBottom: 4,
-    color: theme.colors.text,
-  },
-  input: {
-    borderWidth: 1,
-    borderColor: theme.colors.borderSoft,
-    borderRadius: 10,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    marginBottom: 12,
-    color: theme.colors.text,
-    backgroundColor: theme.colors.surface,
-  },
-  categoryRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-    marginBottom: 12,
-  },
-  categoryChip: {
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: 20,
-    borderWidth: 1,
-    borderColor: theme.colors.borderSoft,
-    backgroundColor: theme.colors.surface,
-  },
-  categoryChipActive: {
-    borderColor: theme.colors.primary,
-    backgroundColor: theme.colors.primarySoft,
-  },
-  categoryChipText: {
-    color: theme.colors.text,
-    fontWeight: '600',
-  },
-  categoryChipTextActive: {
-    color: theme.colors.primary,
-  },
-  textArea: {
-    minHeight: 110,
-    textAlignVertical: 'top',
-  },
-  loadingText: {
-    color: theme.colors.textMuted,
-    marginBottom: 12,
-  },
-  submitButton: {
-    marginTop: 20,
-    backgroundColor: theme.colors.primary,
-    paddingVertical: 14,
-    borderRadius: 12,
-    alignItems: 'center',
-  },
-  submitText: {
-    color: '#fff',
-    fontWeight: '700',
-    fontSize: 16,
-  },
-  secondaryButton: {
-    alignSelf: 'flex-start',
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 999,
-    borderWidth: 1,
-    borderColor: theme.colors.primary,
-    marginTop: 4,
-  },
-  secondaryButtonText: {
-    color: theme.colors.primary,
-    fontWeight: '600',
-    fontSize: 13,
-  },
-  removeBadge: {
-    position: 'absolute',
-    top: 8,
-    right: 8,
-    width: 28,
-    height: 28,
-    borderRadius: 14,
-    backgroundColor: 'rgba(0,0,0,0.55)',
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  removeBadgeSmall: {
-    position: 'absolute',
-    top: 6,
-    right: 6,
-    width: 24,
-    height: 24,
-    borderRadius: 12,
-    backgroundColor: 'rgba(0,0,0,0.55)',
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  removeText: {
-    color: '#fff',
-    fontSize: 14,
-    fontWeight: 'bold',
-  },
-});
+const styles = (theme: Theme) =>
+  StyleSheet.create({
+    container: {
+      flex: 1,
+      backgroundColor: theme.colors.background,
+    },
+    scroll: {
+      padding: 16,
+      paddingBottom: 32,
+    },
+    header: {
+      marginBottom: 16,
+    },
+    title: {
+      fontSize: 22,
+      fontWeight: '700',
+      color: theme.colors.text,
+    },
+    subtitle: {
+      marginTop: 4,
+      fontSize: 13,
+      color: theme.colors.textMuted,
+    },
+    block: {
+      marginBottom: 16,
+    },
+    blockTitle: {
+      fontSize: 14,
+      fontWeight: '600',
+      marginBottom: 6,
+      color: theme.colors.text,
+    },
+    imagePicker: {
+      height: 140,
+      borderRadius: 16,
+      borderWidth: 1,
+      borderColor: theme.colors.borderSoft,
+      backgroundColor: theme.colors.surface,
+      justifyContent: 'center',
+      alignItems: 'center',
+      marginBottom: 16,
+      overflow: 'hidden',
+    },
+    thumbPreview: {
+      width: '100%',
+      height: '100%',
+    },
+    imageScrollContent: {
+      alignItems: 'center',
+      paddingHorizontal: 10,
+    },
+    imagePreview: {
+      width: 80,
+      height: 80,
+      borderRadius: 10,
+    },
+    imageItemWrapper: {
+      width: 90,
+      height: 90,
+      marginRight: 10,
+      justifyContent: 'center',
+      alignItems: 'center',
+    },
+    imagePickerText: {
+      color: theme.colors.textMuted,
+      textAlign: 'center',
+      fontSize: 13,
+    },
+    label: {
+      fontSize: 14,
+      fontWeight: '600',
+      marginBottom: 4,
+      color: theme.colors.text,
+    },
+    input: {
+      borderWidth: 1,
+      borderColor: theme.colors.borderSoft,
+      borderRadius: 10,
+      paddingHorizontal: 12,
+      paddingVertical: 10,
+      marginBottom: 12,
+      color: theme.colors.text,
+      backgroundColor: theme.colors.surface,
+    },
+    categoryRow: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      gap: 8,
+      marginBottom: 12,
+    },
+    categoryChip: {
+      paddingHorizontal: 12,
+      paddingVertical: 8,
+      borderRadius: 20,
+      borderWidth: 1,
+      borderColor: theme.colors.borderSoft,
+      backgroundColor: theme.colors.surface,
+    },
+    categoryChipActive: {
+      borderColor: theme.colors.primary,
+      backgroundColor: theme.colors.primarySoft,
+    },
+    categoryChipText: {
+      color: theme.colors.text,
+      fontWeight: '600',
+    },
+    categoryChipTextActive: {
+      color: theme.colors.primary,
+    },
+    textArea: {
+      minHeight: 110,
+      textAlignVertical: 'top',
+    },
+    loadingText: {
+      color: theme.colors.textMuted,
+      marginBottom: 12,
+    },
+    submitButton: {
+      marginTop: 20,
+      backgroundColor: theme.colors.primary,
+      paddingVertical: 14,
+      borderRadius: 12,
+      alignItems: 'center',
+    },
+    submitText: {
+      color: '#fff',
+      fontWeight: '700',
+      fontSize: 16,
+    },
+    secondaryButton: {
+      alignSelf: 'flex-start',
+      paddingHorizontal: 12,
+      paddingVertical: 6,
+      borderRadius: 999,
+      borderWidth: 1,
+      borderColor: theme.colors.primary,
+      marginTop: 4,
+    },
+    secondaryButtonText: {
+      color: theme.colors.primary,
+      fontWeight: '600',
+      fontSize: 13,
+    },
+    removeBadge: {
+      position: 'absolute',
+      top: 8,
+      right: 8,
+      width: 28,
+      height: 28,
+      borderRadius: 14,
+      backgroundColor: 'rgba(0,0,0,0.55)',
+      justifyContent: 'center',
+      alignItems: 'center',
+    },
+    removeBadgeSmall: {
+      position: 'absolute',
+      top: 6,
+      right: 6,
+      width: 24,
+      height: 24,
+      borderRadius: 12,
+      backgroundColor: 'rgba(0,0,0,0.55)',
+      justifyContent: 'center',
+      alignItems: 'center',
+    },
+    removeText: {
+      color: '#fff',
+      fontSize: 14,
+      fontWeight: 'bold',
+    },
+  });

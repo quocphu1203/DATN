@@ -8,15 +8,29 @@ import { StatusBar } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AuthProvider } from './contexts/AuthContext';
 import AppNavigator from './navigation/AppNavigator';
+import { ThemeProvider, useTheme } from './theme';
 
-function App() {
+const AppShell = () => {
+  const { theme, isDark } = useTheme();
+
   return (
     <SafeAreaProvider>
-      <StatusBar barStyle="light-content" backgroundColor="#1a1a2e" />
+      <StatusBar
+        barStyle={isDark ? 'light-content' : 'dark-content'}
+        backgroundColor={theme.colors.background}
+      />
       <AuthProvider>
         <AppNavigator />
       </AuthProvider>
     </SafeAreaProvider>
+  );
+};
+
+function App() {
+  return (
+    <ThemeProvider>
+      <AppShell />
+    </ThemeProvider>
   );
 }
 

@@ -15,7 +15,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { RouteProp } from '@react-navigation/native';
 import { RootStackParamList } from '../types/rootStackParamList';
 import { useAuth } from '../contexts/AuthContext';
-import { theme } from '../theme';
+import { useTheme, makeThemedStyles } from '../theme';
 import { getCategories } from '../api/categories';
 import { Category } from '../types/category';
 import { updateProduct } from '../api/products';
@@ -31,6 +31,8 @@ const EditProductScreen: React.FC<EditProductScreenProps> = ({
   route,
   navigation,
 }) => {
+  const { theme } = useTheme();
+  const styles = useStyles();
   const { product } = route.params;
   const { user } = useAuth();
 
@@ -206,7 +208,7 @@ const EditProductScreen: React.FC<EditProductScreenProps> = ({
           disabled={loading}
         >
           {loading ? (
-            <ActivityIndicator color="#fff" />
+            <ActivityIndicator color={theme.colors.surface} />
           ) : (
             <Text style={styles.submitText}>Lưu thay đổi</Text>
           )}
@@ -217,108 +219,109 @@ const EditProductScreen: React.FC<EditProductScreenProps> = ({
 };
 
 export default EditProductScreen;
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: theme.colors.background,
-  },
-  scroll: {
-    padding: 16,
-    paddingBottom: 32,
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: 16,
-  },
-  backBtn: {
-    width: 40,
-    height: 40,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  backIcon: {
-    fontSize: 22,
-    color: theme.colors.text,
-  },
-  headerTextWrapper: {
-    flex: 1,
-  },
-  title: {
-    fontSize: 20,
-    fontWeight: '700',
-    color: theme.colors.text,
-  },
-  subtitle: {
-    marginTop: 4,
-    fontSize: 12,
-    color: theme.colors.textMuted,
-  },
-  noticeText: {
-    fontSize: 12,
-    color: theme.colors.textMuted,
-    marginBottom: 12,
-  },
-  label: {
-    fontSize: 14,
-    fontWeight: '600',
-    marginBottom: 4,
-    color: theme.colors.text,
-  },
-  input: {
-    borderWidth: 1,
-    borderColor: theme.colors.borderSoft,
-    borderRadius: 10,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    marginBottom: 12,
-    color: theme.colors.text,
-    backgroundColor: theme.colors.surface,
-  },
-  textArea: {
-    minHeight: 110,
-    textAlignVertical: 'top',
-  },
-  categoryRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-    marginBottom: 12,
-  },
-  categoryChip: {
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: 20,
-    borderWidth: 1,
-    borderColor: theme.colors.borderSoft,
-    backgroundColor: theme.colors.surface,
-  },
-  categoryChipActive: {
-    borderColor: theme.colors.primary,
-    backgroundColor: theme.colors.primarySoft,
-  },
-  categoryChipText: {
-    color: theme.colors.text,
-    fontWeight: '600',
-  },
-  categoryChipTextActive: {
-    color: theme.colors.primary,
-  },
-  loadingText: {
-    color: theme.colors.textMuted,
-    marginBottom: 12,
-  },
-  submitButton: {
-    marginTop: 20,
-    backgroundColor: theme.colors.primary,
-    paddingVertical: 14,
-    borderRadius: 12,
-    alignItems: 'center',
-  },
-  submitText: {
-    color: '#fff',
-    fontWeight: '700',
-    fontSize: 16,
-  },
-});
+const useStyles = makeThemedStyles(theme =>
+  StyleSheet.create({
+    container: {
+      flex: 1,
+      backgroundColor: theme.colors.background,
+    },
+    scroll: {
+      padding: theme.spacing.md,
+      paddingBottom: theme.spacing.xl,
+    },
+    header: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      marginBottom: theme.spacing.md,
+    },
+    backBtn: {
+      width: 40,
+      height: 40,
+      justifyContent: 'center',
+      alignItems: 'center',
+    },
+    backIcon: {
+      fontSize: 22,
+      color: theme.colors.text,
+    },
+    headerTextWrapper: {
+      flex: 1,
+    },
+    title: {
+      fontSize: 20,
+      fontWeight: '700',
+      color: theme.colors.text,
+    },
+    subtitle: {
+      marginTop: 4,
+      fontSize: 12,
+      color: theme.colors.textMuted,
+    },
+    noticeText: {
+      fontSize: 12,
+      color: theme.colors.textMuted,
+      marginBottom: theme.spacing.sm,
+    },
+    label: {
+      fontSize: 14,
+      fontWeight: '600',
+      marginBottom: 4,
+      color: theme.colors.text,
+    },
+    input: {
+      borderWidth: 1,
+      borderColor: theme.colors.borderSoft,
+      borderRadius: theme.radius.md,
+      paddingHorizontal: theme.spacing.md,
+      paddingVertical: 10,
+      marginBottom: theme.spacing.sm,
+      color: theme.colors.text,
+      backgroundColor: theme.colors.surface,
+    },
+    textArea: {
+      minHeight: 110,
+      textAlignVertical: 'top',
+    },
+    categoryRow: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      gap: 8,
+      marginBottom: theme.spacing.sm,
+    },
+    categoryChip: {
+      paddingHorizontal: 12,
+      paddingVertical: 8,
+      borderRadius: 20,
+      borderWidth: 1,
+      borderColor: theme.colors.borderSoft,
+      backgroundColor: theme.colors.surface,
+    },
+    categoryChipActive: {
+      borderColor: theme.colors.primary,
+      backgroundColor: theme.colors.primarySoft,
+    },
+    categoryChipText: {
+      color: theme.colors.text,
+      fontWeight: '600',
+    },
+    categoryChipTextActive: {
+      color: theme.colors.primary,
+    },
+    loadingText: {
+      color: theme.colors.textMuted,
+      marginBottom: theme.spacing.sm,
+    },
+    submitButton: {
+      marginTop: theme.spacing.lg,
+      backgroundColor: theme.colors.primary,
+      paddingVertical: theme.spacing.md,
+      borderRadius: theme.radius.md,
+      alignItems: 'center',
+    },
+    submitText: {
+      color: theme.colors.surface,
+      fontWeight: '700',
+      fontSize: 16,
+    },
+  }),
+);

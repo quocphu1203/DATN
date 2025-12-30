@@ -10,10 +10,11 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useApprovedProducts } from '../hooks/useApprovedProducts';
 import { useReviewStats } from '../hooks/useReviewStats';
-import { theme } from '../theme';
+import { makeThemedStyles } from '../theme';
 import ProductCard from '../components/ProductCard';
 
 const SearchResultScreen: React.FC<any> = ({ route, navigation }) => {
+  const styles = useStyles();
   const initialKeyword = route.params?.keyword ?? '';
 
   const { products, loading } = useApprovedProducts();
@@ -154,83 +155,85 @@ const SearchResultScreen: React.FC<any> = ({ route, navigation }) => {
 
 export default SearchResultScreen;
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: theme.colors.background,
-  },
+const useStyles = makeThemedStyles(theme =>
+  StyleSheet.create({
+    container: {
+      flex: 1,
+      backgroundColor: theme.colors.background,
+    },
 
-  content: {
-    padding: theme.spacing.lg,
-  },
+    content: {
+      padding: theme.spacing.lg,
+    },
 
-  searchInput: {
-    backgroundColor: theme.colors.surface,
-    borderRadius: theme.radius.lg,
-    padding: 12,
-    borderWidth: 1,
-    borderColor: theme.colors.borderSoft,
-    marginBottom: theme.spacing.md,
-    color: theme.colors.text,
-  },
+    searchInput: {
+      backgroundColor: theme.colors.surface,
+      borderRadius: theme.radius.lg,
+      padding: 12,
+      borderWidth: 1,
+      borderColor: theme.colors.borderSoft,
+      marginBottom: theme.spacing.md,
+      color: theme.colors.text,
+    },
 
-  priceFilterRow: {
-    flexDirection: 'row',
-    gap: theme.spacing.sm,
-    marginBottom: theme.spacing.md,
-  },
-  priceInputContainer: {
-    flex: 1,
-  },
-  priceLabel: {
-    fontSize: 12,
-    color: theme.colors.textMuted,
-    marginBottom: 4,
-  },
-  priceInput: {
-    backgroundColor: theme.colors.surface,
-    borderRadius: theme.radius.md,
-    padding: 10,
-    borderWidth: 1,
-    borderColor: theme.colors.borderSoft,
-    color: theme.colors.text,
-  },
-  filterRow: {
-    flexDirection: 'row',
-    marginBottom: theme.spacing.md,
-    gap: 8,
-  },
+    priceFilterRow: {
+      flexDirection: 'row',
+      gap: theme.spacing.sm,
+      marginBottom: theme.spacing.md,
+    },
+    priceInputContainer: {
+      flex: 1,
+    },
+    priceLabel: {
+      fontSize: 12,
+      color: theme.colors.textMuted,
+      marginBottom: 4,
+    },
+    priceInput: {
+      backgroundColor: theme.colors.surface,
+      borderRadius: theme.radius.md,
+      padding: 10,
+      borderWidth: 1,
+      borderColor: theme.colors.borderSoft,
+      color: theme.colors.text,
+    },
+    filterRow: {
+      flexDirection: 'row',
+      marginBottom: theme.spacing.md,
+      gap: 8,
+    },
 
-  filterBtn: {
-    paddingVertical: 6,
-    paddingHorizontal: 12,
-    borderRadius: 20,
-    borderWidth: 1,
-    borderColor: theme.colors.borderSoft,
-  },
+    filterBtn: {
+      paddingVertical: 6,
+      paddingHorizontal: 12,
+      borderRadius: 20,
+      borderWidth: 1,
+      borderColor: theme.colors.borderSoft,
+    },
 
-  filterBtnActive: {
-    backgroundColor: theme.colors.primarySoft,
-    borderColor: theme.colors.primary,
-  },
+    filterBtnActive: {
+      backgroundColor: theme.colors.primarySoft,
+      borderColor: theme.colors.primary,
+    },
 
-  filterBtnText: {
-    color: theme.colors.text,
-    fontSize: 12,
-  },
+    filterBtnText: {
+      color: theme.colors.text,
+      fontSize: 12,
+    },
 
-  row: {
-    justifyContent: 'space-between',
-    marginBottom: theme.spacing.md,
-  },
+    row: {
+      justifyContent: 'space-between',
+      marginBottom: theme.spacing.md,
+    },
 
-  textMuted: {
-    textAlign: 'center',
-    color: theme.colors.textMuted,
-    marginTop: 20,
-  },
+    textMuted: {
+      textAlign: 'center',
+      color: theme.colors.textMuted,
+      marginTop: 20,
+    },
 
-  placeholderTextColor: {
-    color: theme.colors.textMuted,
-  },
-});
+    placeholderTextColor: {
+      color: theme.colors.textMuted,
+    },
+  }),
+);

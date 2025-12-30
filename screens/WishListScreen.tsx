@@ -11,13 +11,15 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAuth } from '../contexts/AuthContext';
 import { Product } from '../types/product';
-import { theme } from '../theme';
+import { useTheme, makeThemedStyles } from '../theme';
 import { useWishlist } from '../hooks/useWishlist';
 import { useReviewStats } from '../hooks/useReviewStats';
 import { DEFAULT_IMAGE } from '../utils/utils';
 import FontAwesome6 from '@react-native-vector-icons/fontawesome6';
 
 const WishListScreen: React.FC<any> = ({ navigation }) => {
+  const { theme } = useTheme();
+  const styles = useStyles();
   const { user } = useAuth();
   const { products, loading, removeProduct } = useWishlist(user?.uid || null);
   const reviewStats = useReviewStats();
@@ -134,112 +136,114 @@ const WishListScreen: React.FC<any> = ({ navigation }) => {
 
 export default WishListScreen;
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: theme.colors.background,
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: theme.spacing.lg,
-    paddingVertical: theme.spacing.md,
-    borderBottomWidth: 1,
-    borderBottomColor: theme.colors.borderSoft,
-  },
-  headerTitle: {
-    fontSize: 18,
-    fontWeight: '700',
-    color: theme.colors.text,
-  },
-  listContent: {
-    padding: theme.spacing.lg,
-  },
-  productCard: {
-    flexDirection: 'row',
-    backgroundColor: theme.colors.surface,
-    borderRadius: theme.radius.lg,
-    padding: theme.spacing.md,
-    marginBottom: theme.spacing.md,
-    borderWidth: 1,
-    borderColor: theme.colors.borderSoft,
-    ...theme.shadow.soft,
-  },
-  productImage: {
-    width: 100,
-    height: 100,
-    borderRadius: theme.radius.md,
-    marginRight: theme.spacing.md,
-  },
-  productInfo: {
-    flex: 1,
-    justifyContent: 'space-between',
-  },
-  productName: {
-    fontSize: 15,
-    fontWeight: '600',
-    color: theme.colors.text,
-    marginBottom: 4,
-  },
-  productPrice: {
-    fontSize: 16,
-    fontWeight: '700',
-    color: theme.colors.primary,
-    marginBottom: 4,
-  },
-  productCategory: {
-    fontSize: 12,
-    color: theme.colors.textMuted,
-    marginBottom: 4,
-  },
-  ratingRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginTop: 4,
-    columnGap: 6,
-  },
-  ratingBadge: {
-    backgroundColor: theme.colors.chip,
-    color: theme.colors.accent,
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    borderRadius: theme.radius.sm,
-    fontSize: 11,
-    fontWeight: '600',
-  },
-  ratingText: {
-    fontSize: 11,
-    color: theme.colors.textMuted,
-  },
-  removeBtn: {
-    width: 40,
-    height: 40,
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginLeft: theme.spacing.sm,
-  },
-  emptyContainer: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    paddingHorizontal: theme.spacing.xl,
-  },
-  emptyIcon: {
-    marginBottom: theme.spacing.lg,
-    opacity: 0.5,
-  },
-  emptyText: {
-    fontSize: 18,
-    fontWeight: '600',
-    color: theme.colors.text,
-    textAlign: 'center',
-    marginBottom: theme.spacing.sm,
-  },
-  emptySubtext: {
-    fontSize: 14,
-    color: theme.colors.textMuted,
-    textAlign: 'center',
-    lineHeight: 20,
-  },
-});
+const useStyles = makeThemedStyles(theme =>
+  StyleSheet.create({
+    container: {
+      flex: 1,
+      backgroundColor: theme.colors.background,
+    },
+    header: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      paddingHorizontal: theme.spacing.lg,
+      paddingVertical: theme.spacing.md,
+      borderBottomWidth: 1,
+      borderBottomColor: theme.colors.borderSoft,
+    },
+    headerTitle: {
+      fontSize: 18,
+      fontWeight: '700',
+      color: theme.colors.text,
+    },
+    listContent: {
+      padding: theme.spacing.lg,
+    },
+    productCard: {
+      flexDirection: 'row',
+      backgroundColor: theme.colors.surface,
+      borderRadius: theme.radius.lg,
+      padding: theme.spacing.md,
+      marginBottom: theme.spacing.md,
+      borderWidth: 1,
+      borderColor: theme.colors.borderSoft,
+      ...theme.shadow.soft,
+    },
+    productImage: {
+      width: 100,
+      height: 100,
+      borderRadius: theme.radius.md,
+      marginRight: theme.spacing.md,
+    },
+    productInfo: {
+      flex: 1,
+      justifyContent: 'space-between',
+    },
+    productName: {
+      fontSize: 15,
+      fontWeight: '600',
+      color: theme.colors.text,
+      marginBottom: 4,
+    },
+    productPrice: {
+      fontSize: 16,
+      fontWeight: '700',
+      color: theme.colors.primary,
+      marginBottom: 4,
+    },
+    productCategory: {
+      fontSize: 12,
+      color: theme.colors.textMuted,
+      marginBottom: 4,
+    },
+    ratingRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      marginTop: 4,
+      columnGap: 6,
+    },
+    ratingBadge: {
+      backgroundColor: theme.colors.chip,
+      color: theme.colors.accent,
+      paddingHorizontal: 8,
+      paddingVertical: 2,
+      borderRadius: theme.radius.sm,
+      fontSize: 11,
+      fontWeight: '600',
+    },
+    ratingText: {
+      fontSize: 11,
+      color: theme.colors.textMuted,
+    },
+    removeBtn: {
+      width: 40,
+      height: 40,
+      justifyContent: 'center',
+      alignItems: 'center',
+      marginLeft: theme.spacing.sm,
+    },
+    emptyContainer: {
+      flex: 1,
+      justifyContent: 'center',
+      alignItems: 'center',
+      paddingHorizontal: theme.spacing.xl,
+    },
+    emptyIcon: {
+      marginBottom: theme.spacing.lg,
+      opacity: 0.5,
+    },
+    emptyText: {
+      fontSize: 18,
+      fontWeight: '600',
+      color: theme.colors.text,
+      textAlign: 'center',
+      marginBottom: theme.spacing.sm,
+    },
+    emptySubtext: {
+      fontSize: 14,
+      color: theme.colors.textMuted,
+      textAlign: 'center',
+      lineHeight: 20,
+    },
+  }),
+);

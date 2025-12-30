@@ -13,7 +13,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { RouteProp } from '@react-navigation/native';
 import { RootStackParamList } from '../types/rootStackParamList';
-import { theme } from '../theme';
+import { useTheme, makeThemedStyles } from '../theme';
 import { launchCamera, launchImageLibrary } from 'react-native-image-picker';
 import { useAuth } from '../contexts/AuthContext';
 import {
@@ -42,6 +42,8 @@ const ProductReviewsScreen: React.FC<ProductReviewsScreenProps> = ({
   route,
   navigation,
 }) => {
+  const { theme } = useTheme();
+  const styles = useStyles();
   const { product } = route.params;
   const { user } = useAuth();
 
@@ -67,7 +69,7 @@ const ProductReviewsScreen: React.FC<ProductReviewsScreenProps> = ({
         });
       }
     };
-  }, [navigation]);
+  }, [navigation, theme]);
 
   const [reviews, setReviews] = useState<Review[]>([]);
   const [content, setContent] = useState('');
@@ -850,491 +852,492 @@ const ProductReviewsScreen: React.FC<ProductReviewsScreenProps> = ({
 };
 
 export default ProductReviewsScreen;
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: theme.colors.background,
-  },
-  scroll: {
-    paddingHorizontal: theme.spacing.lg,
-    paddingBottom: theme.spacing.xxl,
-  },
-  headerRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingTop: theme.spacing.lg,
-    marginBottom: theme.spacing.md,
-  },
-  backBtn: {
-    padding: theme.spacing.sm,
-  },
-  backIcon: {
-    fontSize: 22,
-    color: theme.colors.text,
-  },
-  headerTitleWrapper: {
-    flex: 1,
-    marginHorizontal: theme.spacing.sm,
-  },
-  headerTitle: {
-    fontSize: 16,
-    fontWeight: '700',
-    color: theme.colors.text,
-  },
-  headerSubtitle: {
-    fontSize: 12,
-    color: theme.colors.textMuted,
-    marginTop: 2,
-  },
-  summaryCard: {
-    flexDirection: 'row',
-    backgroundColor: theme.colors.surface,
-    borderRadius: theme.radius.lg,
-    padding: theme.spacing.md,
-    gap: theme.spacing.md,
-    marginBottom: theme.spacing.lg,
-    borderWidth: 1,
-    borderColor: theme.colors.borderSoft,
-    shadowColor: '#000',
-    shadowOpacity: 0.08,
-    shadowRadius: 12,
-    shadowOffset: { width: 0, height: 6 },
-    elevation: 3,
-  },
-  summaryLeft: {
-    width: 96,
-    alignItems: 'flex-start',
-  },
-  summaryScore: {
-    fontSize: 30,
-    fontWeight: '800',
-    color: theme.colors.primary,
-  },
-  summaryCount: {
-    marginTop: 6,
-    fontSize: 11,
-    color: theme.colors.textMuted,
-  },
-  summaryRight: {
-    flex: 1,
-    justifyContent: 'center',
-    rowGap: 10,
-  },
-  summaryRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    columnGap: 8,
-  },
-  summaryLabel: {
-    width: 36,
-    fontSize: 12,
-    color: theme.colors.text,
-    fontWeight: '600',
-  },
-  summaryBar: {
-    flex: 1,
-    height: 8,
-    borderRadius: 999,
-    backgroundColor: theme.colors.borderSoft,
-    overflow: 'hidden',
-    position: 'relative',
-  },
-  summaryBarFill: {
-    height: '100%',
-    backgroundColor: theme.colors.primary,
-    borderRadius: 999,
-    position: 'absolute',
-    left: 0,
-    top: 0,
-  },
-  summaryBarFillVisible: {
-    minWidth: 6,
-  },
-  summaryValue: {
-    width: 64,
-    textAlign: 'right',
-    fontSize: 11,
-    color: theme.colors.textMuted,
-    fontWeight: '600',
-  },
-  starWrapper: {
-    justifyContent: 'center',
-    position: 'relative',
-  },
-  starCell: {
-    justifyContent: 'center',
-    alignItems: 'center',
-    overflow: 'hidden',
-  },
-  starBaseRow: {
-    flexDirection: 'row',
-    position: 'absolute',
-    top: 0,
-    left: 0,
-  },
-  starFillRow: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    flexDirection: 'row',
-    overflow: 'hidden',
-  },
-  starIcon: {
-    color: theme.colors.primary,
-    marginRight: 0,
-  },
-  starIconDim: {
-    opacity: 0.2,
-  },
-  sectionTitle: {
-    marginTop: theme.spacing.md,
-    marginBottom: theme.spacing.sm,
-    fontSize: 16,
-    fontWeight: '700',
-    color: theme.colors.text,
-  },
-  reviewCard: {
-    backgroundColor: theme.colors.surface,
-    borderRadius: theme.radius.lg,
-    padding: theme.spacing.md,
-    marginBottom: theme.spacing.sm,
-    borderWidth: 1,
-    borderColor: theme.colors.borderSoft,
-  },
-  reviewHeader: {
-    flexDirection: 'row',
-  },
-  reviewActionsRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    columnGap: 8,
-    marginTop: 8,
-  },
-  audioPreviewRow: {
-    marginTop: theme.spacing.xs,
-    padding: theme.spacing.sm,
-    borderRadius: 10,
-    backgroundColor: theme.colors.borderSoft,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  audioPreview: {
-    marginTop: 6,
-    paddingVertical: 8,
-    paddingHorizontal: 12,
-    borderRadius: 10,
-    backgroundColor: theme.colors.borderSoft,
-    alignSelf: 'flex-start',
-  },
-  audioPreviewActive: {
-    backgroundColor: theme.colors.primary + '22',
-  },
-  audioPreviewText: {
-    color: theme.colors.primary,
-    fontWeight: '600',
-  },
-  audioProgressWrapper: {
-    marginTop: 6,
-    width: '100%',
-    gap: 4,
-  },
-  audioProgressBar: {
-    height: 6,
-    borderRadius: 999,
-    backgroundColor: theme.colors.borderSoft,
-    overflow: 'hidden',
-  },
-  audioProgressFill: {
-    height: '100%',
-    backgroundColor: theme.colors.primary,
-  },
-  audioTimeText: {
-    fontSize: 11,
-    color: theme.colors.textMuted,
-    fontWeight: '600',
-  },
-  audioRemoveBtn: {
-    paddingVertical: 6,
-    paddingHorizontal: 10,
-    borderRadius: 8,
-    backgroundColor: theme.colors.surface,
-    borderWidth: 1,
-    borderColor: theme.colors.borderSoft,
-  },
-  audioRemoveText: {
-    color: theme.colors.text,
-    fontWeight: '600',
-  },
-  menuTrigger: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
-    borderWidth: 1,
-    borderColor: theme.colors.borderSoft,
-    justifyContent: 'center',
-    alignItems: 'center',
-    backgroundColor: theme.colors.surface,
-  },
-  menuTriggerText: {
-    fontSize: 18,
-    color: theme.colors.text,
-    lineHeight: 18,
-  },
-  menuBox: {
-    position: 'absolute',
-    top: 38,
-    right: 0,
-    backgroundColor: theme.colors.surface,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: theme.colors.borderSoft,
-    ...theme.shadow.soft,
-    minWidth: 120,
-    zIndex: 2,
-  },
-  menuItem: {
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-  },
-  menuItemText: {
-    fontSize: 13,
-    color: theme.colors.text,
-    fontWeight: '600',
-  },
-  menuItemDanger: {
-    backgroundColor: '#fff5f5',
-  },
-  menuItemDangerText: {
-    color: theme.colors.danger,
-  },
-  editingBadgeContainer: {
-    backgroundColor: theme.colors.primarySoft,
-    padding: theme.spacing.sm,
-    borderRadius: theme.radius.md,
-    marginBottom: theme.spacing.sm,
-    borderWidth: 1,
-    borderColor: theme.colors.primary,
-  },
-  editingBadge: {
-    fontSize: 11,
-    color: theme.colors.primary,
-    fontWeight: '700',
-    textAlign: 'center',
-  },
-  avatar: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: theme.colors.chip,
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginRight: theme.spacing.md,
-  },
-  avatarText: {
-    color: theme.colors.accent,
-    fontWeight: '700',
-    fontSize: 16,
-  },
-  reviewInfo: {
-    flex: 1,
-  },
-  reviewNameRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 4,
-  },
-  reviewerName: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: theme.colors.text,
-  },
-  reviewRatingRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  reviewRatingText: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: theme.colors.primary,
-    marginLeft: 4,
-  },
-  reviewContent: {
-    fontSize: 13,
-    color: theme.colors.textMuted,
-    lineHeight: 20,
-  },
-  reviewMediaUrl: {
-    marginTop: 4,
-    fontSize: 11,
-    color: theme.colors.accent,
-  },
-  writeSection: {
-    marginTop: theme.spacing.lg,
-    marginBottom: theme.spacing.lg,
-  },
-  label: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: theme.colors.text,
-    marginTop: theme.spacing.sm,
-    marginBottom: 4,
-  },
-  mediaButtonsRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    columnGap: 8,
-    rowGap: 8,
-    marginBottom: 4,
-  },
-  mediaButton: {
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: 999,
-    backgroundColor: theme.colors.surface,
-    borderWidth: 1,
-    borderColor: theme.colors.borderSoft,
-  },
-  mediaButtonText: {
-    fontSize: 11,
-    color: theme.colors.text,
-    fontWeight: '500',
-  },
-  mediaButtonRecording: {
-    backgroundColor: '#ffe5e5',
-  },
-  smallHint: {
-    fontSize: 11,
-    color: theme.colors.textMuted,
-    marginBottom: 4,
-  },
-  input: {
-    borderWidth: 1,
-    borderColor: theme.colors.borderSoft,
-    borderRadius: 10,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    marginBottom: 8,
-    color: theme.colors.text,
-    backgroundColor: theme.colors.surface,
-    fontSize: 13,
-  },
-  textArea: {
-    minHeight: 100,
-    textAlignVertical: 'top',
-  },
-  submitButton: {
-    marginTop: theme.spacing.sm,
-    backgroundColor: theme.colors.primary,
-    paddingVertical: 12,
-    borderRadius: 12,
-    alignItems: 'center',
-  },
-  submitText: {
-    color: '#fff',
-    fontWeight: '700',
-    fontSize: 14,
-  },
-  cancelEditBtn: {
-    marginTop: theme.spacing.sm,
-    paddingVertical: 10,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: theme.colors.borderSoft,
-    alignItems: 'center',
-  },
-  cancelEditText: {
-    color: theme.colors.text,
-    fontWeight: '600',
-    fontSize: 13,
-  },
-  reviewFilterRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-    marginBottom: theme.spacing.sm,
-  },
-  reviewFilterChip: {
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: 999,
-    borderWidth: 1,
-    borderColor: theme.colors.borderSoft,
-    backgroundColor: theme.colors.surface,
-  },
-  reviewFilterChipSmall: {
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 999,
-    borderWidth: 1,
-    borderColor: theme.colors.borderSoft,
-    backgroundColor: theme.colors.surface,
-  },
-  reviewFilterChipActive: {
-    backgroundColor: theme.colors.primarySoft,
-    borderColor: theme.colors.primary,
-  },
-  reviewFilterChipText: {
-    fontSize: 12,
-    color: theme.colors.text,
-  },
-  reviewFilterChipTextActive: {
-    color: theme.colors.primary,
-    fontWeight: '600',
-  },
-  reviewSortRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-    marginBottom: theme.spacing.md,
-  },
-  reviewSortBtn: {
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: 999,
-    borderWidth: 1,
-    borderColor: theme.colors.borderSoft,
-    backgroundColor: theme.colors.surface,
-  },
-  reviewSortBtnActive: {
-    backgroundColor: theme.colors.primary,
-    borderColor: theme.colors.primary,
-  },
-  loginPromptContainer: {
-    marginTop: theme.spacing.md,
-    padding: theme.spacing.lg,
-    backgroundColor: theme.colors.surface,
-    borderRadius: theme.radius.lg,
-    borderWidth: 1,
-    borderColor: theme.colors.borderSoft,
-    alignItems: 'center',
-  },
-  loginPromptText: {
-    fontSize: 14,
-    color: theme.colors.textMuted,
-    marginBottom: theme.spacing.md,
-    textAlign: 'center',
-  },
-  loginButton: {
-    backgroundColor: theme.colors.primary,
-    paddingVertical: 12,
-    paddingHorizontal: 24,
-    borderRadius: theme.radius.lg,
-  },
-  loginButtonText: {
-    color: '#fff',
-    fontWeight: '700',
-    fontSize: 14,
-  },
-  reviewSortBtnText: {
-    fontSize: 12,
-    color: theme.colors.text,
-  },
-  reviewSortBtnTextActive: {
-    color: '#fff',
-    fontWeight: '600',
-  },
-});
+const useStyles = makeThemedStyles(theme =>
+  StyleSheet.create({
+    container: {
+      flex: 1,
+      backgroundColor: theme.colors.background,
+    },
+    scroll: {
+      paddingHorizontal: theme.spacing.lg,
+      paddingBottom: theme.spacing.xxl,
+    },
+    headerRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      paddingTop: theme.spacing.lg,
+      marginBottom: theme.spacing.md,
+    },
+    backBtn: {
+      padding: theme.spacing.sm,
+    },
+    backIcon: {
+      fontSize: 22,
+      color: theme.colors.text,
+    },
+    headerTitleWrapper: {
+      flex: 1,
+      marginHorizontal: theme.spacing.sm,
+    },
+    headerTitle: {
+      fontSize: 16,
+      fontWeight: '700',
+      color: theme.colors.text,
+    },
+    headerSubtitle: {
+      fontSize: 12,
+      color: theme.colors.textMuted,
+      marginTop: 2,
+    },
+    summaryCard: {
+      flexDirection: 'row',
+      backgroundColor: theme.colors.surface,
+      borderRadius: theme.radius.lg,
+      padding: theme.spacing.md,
+      gap: theme.spacing.md,
+      marginBottom: theme.spacing.lg,
+      borderWidth: 1,
+      borderColor: theme.colors.borderSoft,
+      shadowColor: '#000',
+      shadowOpacity: 0.08,
+      shadowRadius: 12,
+      shadowOffset: { width: 0, height: 6 },
+      elevation: 3,
+    },
+    summaryLeft: {
+      width: 96,
+      alignItems: 'flex-start',
+    },
+    summaryScore: {
+      fontSize: 30,
+      fontWeight: '800',
+      color: theme.colors.primary,
+    },
+    summaryCount: {
+      marginTop: 6,
+      fontSize: 11,
+      color: theme.colors.textMuted,
+    },
+    summaryRight: {
+      flex: 1,
+      justifyContent: 'center',
+      rowGap: 10,
+    },
+    summaryRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      columnGap: 8,
+    },
+    summaryLabel: {
+      width: 36,
+      fontSize: 12,
+      color: theme.colors.text,
+      fontWeight: '600',
+    },
+    summaryBar: {
+      flex: 1,
+      height: 8,
+      borderRadius: 999,
+      backgroundColor: theme.colors.borderSoft,
+      overflow: 'hidden',
+      position: 'relative',
+    },
+    summaryBarFill: {
+      height: '100%',
+      backgroundColor: theme.colors.primary,
+      borderRadius: 999,
+      position: 'absolute',
+      left: 0,
+      top: 0,
+    },
+    summaryBarFillVisible: {
+      minWidth: 6,
+    },
+    summaryValue: {
+      width: 64,
+      textAlign: 'right',
+      fontSize: 11,
+      color: theme.colors.textMuted,
+      fontWeight: '600',
+    },
+    starWrapper: {
+      justifyContent: 'center',
+      position: 'relative',
+    },
+    starCell: {
+      justifyContent: 'center',
+      alignItems: 'center',
+      overflow: 'hidden',
+    },
+    starBaseRow: {
+      flexDirection: 'row',
+      position: 'absolute',
+      top: 0,
+      left: 0,
+    },
+    starFillRow: {
+      position: 'absolute',
+      top: 0,
+      left: 0,
+      flexDirection: 'row',
+      overflow: 'hidden',
+    },
+    starIcon: {
+      color: theme.colors.primary,
+      marginRight: 0,
+    },
+    starIconDim: {
+      opacity: 0.2,
+    },
+    sectionTitle: {
+      marginTop: theme.spacing.md,
+      marginBottom: theme.spacing.sm,
+      fontSize: 16,
+      fontWeight: '700',
+      color: theme.colors.text,
+    },
+    reviewCard: {
+      backgroundColor: theme.colors.surface,
+      borderRadius: theme.radius.lg,
+      padding: theme.spacing.md,
+      marginBottom: theme.spacing.sm,
+      borderWidth: 1,
+      borderColor: theme.colors.borderSoft,
+    },
+    reviewHeader: {
+      flexDirection: 'row',
+    },
+    reviewActionsRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      columnGap: 8,
+      marginTop: 8,
+    },
+    audioPreviewRow: {
+      marginTop: theme.spacing.xs,
+      padding: theme.spacing.sm,
+      borderRadius: 10,
+      backgroundColor: theme.colors.borderSoft,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+    },
+    audioPreview: {
+      marginTop: 6,
+      paddingVertical: 8,
+      paddingHorizontal: 12,
+      borderRadius: 10,
+      backgroundColor: theme.colors.borderSoft,
+      alignSelf: 'flex-start',
+    },
+    audioPreviewActive: {
+      backgroundColor: theme.colors.primary + '22',
+    },
+    audioPreviewText: {
+      color: theme.colors.primary,
+      fontWeight: '600',
+    },
+    audioProgressWrapper: {
+      marginTop: 6,
+      width: '100%',
+      gap: 4,
+    },
+    audioProgressBar: {
+      height: 6,
+      borderRadius: 999,
+      backgroundColor: theme.colors.borderSoft,
+      overflow: 'hidden',
+    },
+    audioProgressFill: {
+      height: '100%',
+      backgroundColor: theme.colors.primary,
+    },
+    audioTimeText: {
+      fontSize: 11,
+      color: theme.colors.textMuted,
+      fontWeight: '600',
+    },
+    audioRemoveBtn: {
+      paddingVertical: 6,
+      paddingHorizontal: 10,
+      borderRadius: 8,
+      backgroundColor: theme.colors.surface,
+      borderWidth: 1,
+      borderColor: theme.colors.borderSoft,
+    },
+    audioRemoveText: {
+      color: theme.colors.text,
+      fontWeight: '600',
+    },
+    menuTrigger: {
+      width: 34,
+      height: 34,
+      borderRadius: 17,
+      borderWidth: 1,
+      borderColor: theme.colors.borderSoft,
+      justifyContent: 'center',
+      alignItems: 'center',
+      backgroundColor: theme.colors.surface,
+    },
+    menuTriggerText: {
+      fontSize: 18,
+      color: theme.colors.text,
+      lineHeight: 18,
+    },
+    menuBox: {
+      position: 'absolute',
+      top: 38,
+      right: 0,
+      backgroundColor: theme.colors.surface,
+      borderRadius: 10,
+      borderWidth: 1,
+      borderColor: theme.colors.borderSoft,
+      ...theme.shadow.soft,
+      minWidth: 120,
+      zIndex: 2,
+    },
+    menuItem: {
+      paddingHorizontal: 12,
+      paddingVertical: 10,
+    },
+    menuItemText: {
+      fontSize: 13,
+      color: theme.colors.text,
+      fontWeight: '600',
+    },
+    menuItemDanger: {
+      backgroundColor: '#fff5f5',
+    },
+    menuItemDangerText: {
+      color: theme.colors.danger,
+    },
+    editingBadgeContainer: {
+      backgroundColor: theme.colors.primarySoft,
+      padding: theme.spacing.sm,
+      borderRadius: theme.radius.md,
+      marginBottom: theme.spacing.sm,
+      borderWidth: 1,
+      borderColor: theme.colors.primary,
+    },
+    editingBadge: {
+      fontSize: 11,
+      color: theme.colors.primary,
+      fontWeight: '700',
+      textAlign: 'center',
+    },
+    avatar: {
+      width: 40,
+      height: 40,
+      borderRadius: 20,
+      backgroundColor: theme.colors.chip,
+      justifyContent: 'center',
+      alignItems: 'center',
+      marginRight: theme.spacing.md,
+    },
+    avatarText: {
+      color: theme.colors.accent,
+      fontWeight: '700',
+      fontSize: 16,
+    },
+    reviewInfo: {
+      flex: 1,
+    },
+    reviewNameRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      marginBottom: 4,
+    },
+    reviewerName: {
+      fontSize: 14,
+      fontWeight: '600',
+      color: theme.colors.text,
+    },
+    reviewRatingRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+    },
+    reviewRatingText: {
+      fontSize: 12,
+      fontWeight: '600',
+      color: theme.colors.primary,
+      marginLeft: 4,
+    },
+    reviewContent: {
+      fontSize: 13,
+      color: theme.colors.textMuted,
+      lineHeight: 20,
+    },
+    reviewMediaUrl: {
+      marginTop: 4,
+      fontSize: 11,
+      color: theme.colors.accent,
+    },
+    writeSection: {
+      marginTop: theme.spacing.lg,
+      marginBottom: theme.spacing.lg,
+    },
+    label: {
+      fontSize: 13,
+      fontWeight: '600',
+      color: theme.colors.text,
+      marginTop: theme.spacing.sm,
+      marginBottom: 4,
+    },
+    mediaButtonsRow: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      columnGap: 8,
+      rowGap: 8,
+      marginBottom: 4,
+    },
+    mediaButton: {
+      paddingHorizontal: 10,
+      paddingVertical: 6,
+      borderRadius: 999,
+      backgroundColor: theme.colors.surface,
+      borderWidth: 1,
+      borderColor: theme.colors.borderSoft,
+    },
+    mediaButtonText: {
+      fontSize: 11,
+      color: theme.colors.text,
+      fontWeight: '500',
+    },
+    mediaButtonRecording: {
+      backgroundColor: '#ffe5e5',
+    },
+    smallHint: {
+      fontSize: 11,
+      color: theme.colors.textMuted,
+      marginBottom: 4,
+    },
+    input: {
+      borderWidth: 1,
+      borderColor: theme.colors.borderSoft,
+      borderRadius: 10,
+      paddingHorizontal: 12,
+      paddingVertical: 10,
+      marginBottom: 8,
+      color: theme.colors.text,
+      backgroundColor: theme.colors.surface,
+      fontSize: 13,
+    },
+    textArea: {
+      minHeight: 100,
+      textAlignVertical: 'top',
+    },
+    submitButton: {
+      marginTop: theme.spacing.sm,
+      backgroundColor: theme.colors.primary,
+      paddingVertical: 12,
+      borderRadius: 12,
+      alignItems: 'center',
+    },
+    submitText: {
+      color: '#fff',
+      fontWeight: '700',
+      fontSize: 14,
+    },
+    cancelEditBtn: {
+      marginTop: theme.spacing.sm,
+      paddingVertical: 10,
+      borderRadius: 10,
+      borderWidth: 1,
+      borderColor: theme.colors.borderSoft,
+      alignItems: 'center',
+    },
+    cancelEditText: {
+      color: theme.colors.text,
+      fontWeight: '600',
+      fontSize: 13,
+    },
+    reviewFilterRow: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      gap: 8,
+      marginBottom: theme.spacing.sm,
+    },
+    reviewFilterChip: {
+      paddingHorizontal: 10,
+      paddingVertical: 6,
+      borderRadius: 999,
+      borderWidth: 1,
+      borderColor: theme.colors.borderSoft,
+      backgroundColor: theme.colors.surface,
+    },
+    reviewFilterChipSmall: {
+      paddingHorizontal: 8,
+      paddingVertical: 4,
+      borderRadius: 999,
+      borderWidth: 1,
+      borderColor: theme.colors.borderSoft,
+      backgroundColor: theme.colors.surface,
+    },
+    reviewFilterChipActive: {
+      backgroundColor: theme.colors.primarySoft,
+      borderColor: theme.colors.primary,
+    },
+    reviewFilterChipText: {
+      fontSize: 12,
+      color: theme.colors.text,
+    },
+    reviewFilterChipTextActive: {
+      color: theme.colors.primary,
+      fontWeight: '600',
+    },
+    reviewSortRow: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      gap: 8,
+      marginBottom: theme.spacing.md,
+    },
+    reviewSortBtn: {
+      paddingHorizontal: 10,
+      paddingVertical: 6,
+      borderRadius: 999,
+      borderWidth: 1,
+      borderColor: theme.colors.borderSoft,
+      backgroundColor: theme.colors.surface,
+    },
+    reviewSortBtnActive: {
+      backgroundColor: theme.colors.primary,
+      borderColor: theme.colors.primary,
+    },
+    loginPromptContainer: {
+      marginTop: theme.spacing.md,
+      padding: theme.spacing.lg,
+      backgroundColor: theme.colors.surface,
+      borderRadius: theme.radius.lg,
+      borderWidth: 1,
+      borderColor: theme.colors.borderSoft,
+      alignItems: 'center',
+    },
+    loginPromptText: {
+      fontSize: 14,
+      color: theme.colors.textMuted,
+      marginBottom: theme.spacing.md,
+      textAlign: 'center',
+    },
+    loginButton: {
+      backgroundColor: theme.colors.primary,
+      paddingVertical: 12,
+      paddingHorizontal: 24,
+      borderRadius: theme.radius.lg,
+    },
+    loginButtonText: {
+      color: '#fff',
+      fontWeight: '700',
+      fontSize: 14,
+    },
+    reviewSortBtnText: {
+      fontSize: 12,
+      color: theme.colors.text,
+    },
+    reviewSortBtnTextActive: {
+      color: '#fff',
+      fontWeight: '600',
+    },
+  }),
+);

@@ -1,6 +1,6 @@
 import React from 'react';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-import { theme } from '../theme';
+import { useTheme } from '../theme';
 import FontAwesome6 from '@react-native-vector-icons/fontawesome6';
 import HomeScreen from '../screens/HomeScreen';
 import SearchResultScreen from '../screens/SearchResultScreen';
@@ -18,7 +18,33 @@ export type BottomTabParamList = {
 
 const Tab = createBottomTabNavigator<BottomTabParamList>();
 
+const HomeIcon = ({ color, size }: { color: string; size: number }) => (
+  <FontAwesome6 name="house" size={size} color={color} iconStyle="solid" />
+);
+
+const SearchIcon = ({ color, size }: { color: string; size: number }) => (
+  <FontAwesome6
+    name="magnifying-glass"
+    size={size}
+    color={color}
+    iconStyle="solid"
+  />
+);
+
+const AddIcon = ({ color, size }: { color: string; size: number }) => (
+  <FontAwesome6 name="plus" size={size} color={color} iconStyle="solid" />
+);
+
+const BoxIcon = ({ color, size }: { color: string; size: number }) => (
+  <FontAwesome6 name="box" size={size} color={color} iconStyle="solid" />
+);
+
+const HeartIcon = ({ color, size }: { color: string; size: number }) => (
+  <FontAwesome6 name="heart" size={size} color={color} iconStyle="solid" />
+);
+
 const BottomTabNavigator = () => {
+  const { theme } = useTheme();
   return (
     <Tab.Navigator
       screenOptions={{
@@ -44,30 +70,16 @@ const BottomTabNavigator = () => {
         component={HomeScreen}
         options={{
           tabBarLabel: 'Trang chủ',
-          tabBarIcon: ({ color, size }) => (
-            <FontAwesome6
-              name="house"
-              size={size}
-              color={color}
-              iconStyle="solid"
-            />
-          ),
+          tabBarIcon: HomeIcon,
         }}
       />
       <Tab.Screen
         name="SearchTab"
         component={SearchResultScreen}
+        initialParams={{ keyword: '' }}
         options={{
           tabBarLabel: 'Tìm kiếm',
-          tabBarIcon: ({ color, size }) => (
-            <FontAwesome6
-              name="magnifying-glass"
-              size={size}
-              color={color}
-              iconStyle="solid"
-            />
-          ),
-          initialParams: { keyword: '' },
+          tabBarIcon: SearchIcon,
         }}
       />
       <Tab.Screen
@@ -75,14 +87,7 @@ const BottomTabNavigator = () => {
         component={AddProductScreen}
         options={{
           tabBarLabel: 'Thêm sản phẩm',
-          tabBarIcon: ({ color, size }) => (
-            <FontAwesome6
-              name="plus"
-              size={size}
-              color={color}
-              iconStyle="solid"
-            />
-          ),
+          tabBarIcon: AddIcon,
         }}
       />
       <Tab.Screen
@@ -90,14 +95,7 @@ const BottomTabNavigator = () => {
         component={MyProductsScreen}
         options={{
           tabBarLabel: 'Sản phẩm của tôi',
-          tabBarIcon: ({ color, size }) => (
-            <FontAwesome6
-              name="box"
-              size={size}
-              color={color}
-              iconStyle="solid"
-            />
-          ),
+          tabBarIcon: BoxIcon,
         }}
       />
       <Tab.Screen
@@ -105,14 +103,7 @@ const BottomTabNavigator = () => {
         component={WishListScreen}
         options={{
           tabBarLabel: 'Wish-list',
-          tabBarIcon: ({ color, size }) => (
-            <FontAwesome6
-              name="heart"
-              size={size}
-              color={color}
-              iconStyle="solid"
-            />
-          ),
+          tabBarIcon: HeartIcon,
         }}
       />
     </Tab.Navigator>

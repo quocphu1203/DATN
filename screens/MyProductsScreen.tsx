@@ -12,13 +12,15 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAuth } from '../contexts/AuthContext';
 import { Product } from '../types/product';
-import { theme } from '../theme';
+import { useTheme, makeThemedStyles } from '../theme';
 import { deleteProduct, subscribeUserProducts } from '../api/products';
 import { useReviewStats } from '../hooks/useReviewStats';
 import FontAwesome6 from '@react-native-vector-icons/fontawesome6';
 import { DEFAULT_IMAGE } from '../utils/utils';
 
 const MyProductsScreen: React.FC<any> = ({ navigation }) => {
+  const { theme } = useTheme();
+  const styles = useStyles();
   const { user } = useAuth();
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
@@ -257,209 +259,211 @@ const MyProductsScreen: React.FC<any> = ({ navigation }) => {
 
 export default MyProductsScreen;
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: theme.colors.background,
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: theme.spacing.lg,
-    paddingVertical: theme.spacing.md,
-    borderBottomWidth: 1,
-    borderBottomColor: theme.colors.borderSoft,
-  },
-  headerTitleContainer: {
-    flex: 1,
-  },
-  headerActions: {
-    flexDirection: 'row',
-    gap: theme.spacing.sm,
-  },
-  statsBtn: {
-    width: 40,
-    height: 40,
-    justifyContent: 'center',
-    alignItems: 'center',
-    backgroundColor: theme.colors.primarySoft,
-    borderRadius: theme.radius.md,
-    borderWidth: 1,
-    borderColor: theme.colors.primary,
-  },
-  title: {
-    fontSize: 20,
-    fontWeight: '700',
-    color: theme.colors.text,
-  },
-  subtitle: {
-    marginTop: 4,
-    fontSize: 12,
-    color: theme.colors.textMuted,
-  },
-  addBtn: {
-    width: 40,
-    height: 40,
-    justifyContent: 'center',
-    alignItems: 'center',
-    backgroundColor: theme.colors.primarySoft,
-    borderRadius: theme.radius.md,
-    borderWidth: 1,
-    borderColor: theme.colors.primary,
-  },
-  list: {
-    padding: theme.spacing.lg,
-  },
-  card: {
-    flexDirection: 'row',
-    backgroundColor: theme.colors.surface,
-    borderRadius: theme.radius.lg,
-    marginBottom: theme.spacing.md,
-    overflow: 'hidden',
-    borderWidth: 1,
-    borderColor: theme.colors.borderSoft,
-    ...theme.shadow.soft,
-  },
-  image: {
-    width: 120,
-    height: 120,
-  },
-  info: {
-    flex: 1,
-    padding: theme.spacing.md,
-    justifyContent: 'space-between',
-  },
-  headerRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'flex-start',
-    marginBottom: theme.spacing.xs,
-  },
-  name: {
-    flex: 1,
-    fontSize: 16,
-    fontWeight: '600',
-    color: theme.colors.text,
-    marginRight: theme.spacing.sm,
-  },
-  actionIcons: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    columnGap: 4,
-  },
-  iconBtn: {
-    padding: 4,
-  },
-  statusRow: {
-    marginBottom: theme.spacing.xs,
-  },
-  statusBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    alignSelf: 'flex-start',
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: theme.radius.sm,
-    gap: 4,
-  },
-  statusApproved: {
-    backgroundColor: '#d1fae5',
-  },
-  statusPending: {
-    backgroundColor: '#fef3c7',
-  },
-  statusText: {
-    fontSize: 11,
-    fontWeight: '600',
-  },
-  statusTextApproved: {
-    color: '#10b981',
-  },
-  statusTextPending: {
-    color: '#f59e0b',
-  },
-  price: {
-    marginTop: 4,
-    fontSize: 16,
-    color: theme.colors.primary,
-    fontWeight: '700',
-  },
-  category: {
-    marginTop: 4,
-    fontSize: 12,
-    color: theme.colors.primary,
-    fontWeight: '600',
-  },
-  metaRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginTop: theme.spacing.sm,
-    gap: 6,
-  },
-  ratingBadge: {
-    backgroundColor: theme.colors.chip,
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    borderRadius: theme.radius.sm,
-  },
-  ratingText: {
-    fontSize: 11,
-    fontWeight: '600',
-    color: theme.colors.accent,
-  },
-  metaText: {
-    fontSize: 11,
-    color: theme.colors.textMuted,
-  },
-  noReviewsText: {
-    marginTop: theme.spacing.sm,
-    fontSize: 11,
-    color: theme.colors.textMuted,
-    fontStyle: 'italic',
-  },
-  center: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    paddingHorizontal: theme.spacing.xl,
-  },
-  loadingText: {
-    marginTop: theme.spacing.md,
-    color: theme.colors.textMuted,
-    fontSize: 14,
-  },
-  emptyContainer: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    paddingHorizontal: theme.spacing.xl,
-  },
-  emptyIcon: {
-    marginBottom: theme.spacing.lg,
-    opacity: 0.5,
-  },
-  emptyTitle: {
-    fontSize: 18,
-    fontWeight: '600',
-    color: theme.colors.text,
-    marginBottom: theme.spacing.sm,
-  },
-  emptyText: {
-    color: theme.colors.textMuted,
-    textAlign: 'center',
-    fontSize: 14,
-    lineHeight: 20,
-    marginBottom: theme.spacing.lg,
-  },
-  emptyButton: {
-    backgroundColor: theme.colors.primary,
-    paddingHorizontal: theme.spacing.lg,
-    paddingVertical: theme.spacing.md,
-    borderRadius: theme.radius.lg,
-  },
-  emptyButtonText: {
-    color: '#fff',
-    fontWeight: '600',
-    fontSize: 14,
-  },
-});
+const useStyles = makeThemedStyles(theme =>
+  StyleSheet.create({
+    container: {
+      flex: 1,
+      backgroundColor: theme.colors.background,
+    },
+    header: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      paddingHorizontal: theme.spacing.lg,
+      paddingVertical: theme.spacing.md,
+      borderBottomWidth: 1,
+      borderBottomColor: theme.colors.borderSoft,
+    },
+    headerTitleContainer: {
+      flex: 1,
+    },
+    headerActions: {
+      flexDirection: 'row',
+      gap: theme.spacing.sm,
+    },
+    statsBtn: {
+      width: 40,
+      height: 40,
+      justifyContent: 'center',
+      alignItems: 'center',
+      backgroundColor: theme.colors.primarySoft,
+      borderRadius: theme.radius.md,
+      borderWidth: 1,
+      borderColor: theme.colors.primary,
+    },
+    title: {
+      fontSize: 20,
+      fontWeight: '700',
+      color: theme.colors.text,
+    },
+    subtitle: {
+      marginTop: 4,
+      fontSize: 12,
+      color: theme.colors.textMuted,
+    },
+    addBtn: {
+      width: 40,
+      height: 40,
+      justifyContent: 'center',
+      alignItems: 'center',
+      backgroundColor: theme.colors.primarySoft,
+      borderRadius: theme.radius.md,
+      borderWidth: 1,
+      borderColor: theme.colors.primary,
+    },
+    list: {
+      padding: theme.spacing.lg,
+    },
+    card: {
+      flexDirection: 'row',
+      backgroundColor: theme.colors.surface,
+      borderRadius: theme.radius.lg,
+      marginBottom: theme.spacing.md,
+      overflow: 'hidden',
+      borderWidth: 1,
+      borderColor: theme.colors.borderSoft,
+      ...theme.shadow.soft,
+    },
+    image: {
+      width: 120,
+      height: 120,
+    },
+    info: {
+      flex: 1,
+      padding: theme.spacing.md,
+      justifyContent: 'space-between',
+    },
+    headerRow: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'flex-start',
+      marginBottom: theme.spacing.xs,
+    },
+    name: {
+      flex: 1,
+      fontSize: 16,
+      fontWeight: '600',
+      color: theme.colors.text,
+      marginRight: theme.spacing.sm,
+    },
+    actionIcons: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      columnGap: 4,
+    },
+    iconBtn: {
+      padding: 4,
+    },
+    statusRow: {
+      marginBottom: theme.spacing.xs,
+    },
+    statusBadge: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      alignSelf: 'flex-start',
+      paddingHorizontal: 8,
+      paddingVertical: 4,
+      borderRadius: theme.radius.sm,
+      gap: 4,
+    },
+    statusApproved: {
+      backgroundColor: '#d1fae5',
+    },
+    statusPending: {
+      backgroundColor: '#fef3c7',
+    },
+    statusText: {
+      fontSize: 11,
+      fontWeight: '600',
+    },
+    statusTextApproved: {
+      color: '#10b981',
+    },
+    statusTextPending: {
+      color: '#f59e0b',
+    },
+    price: {
+      marginTop: 4,
+      fontSize: 16,
+      color: theme.colors.primary,
+      fontWeight: '700',
+    },
+    category: {
+      marginTop: 4,
+      fontSize: 12,
+      color: theme.colors.primary,
+      fontWeight: '600',
+    },
+    metaRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      marginTop: theme.spacing.sm,
+      gap: 6,
+    },
+    ratingBadge: {
+      backgroundColor: theme.colors.chip,
+      paddingHorizontal: 8,
+      paddingVertical: 2,
+      borderRadius: theme.radius.sm,
+    },
+    ratingText: {
+      fontSize: 11,
+      fontWeight: '600',
+      color: theme.colors.accent,
+    },
+    metaText: {
+      fontSize: 11,
+      color: theme.colors.textMuted,
+    },
+    noReviewsText: {
+      marginTop: theme.spacing.sm,
+      fontSize: 11,
+      color: theme.colors.textMuted,
+      fontStyle: 'italic',
+    },
+    center: {
+      flex: 1,
+      justifyContent: 'center',
+      alignItems: 'center',
+      paddingHorizontal: theme.spacing.xl,
+    },
+    loadingText: {
+      marginTop: theme.spacing.md,
+      color: theme.colors.textMuted,
+      fontSize: 14,
+    },
+    emptyContainer: {
+      flex: 1,
+      justifyContent: 'center',
+      alignItems: 'center',
+      paddingHorizontal: theme.spacing.xl,
+    },
+    emptyIcon: {
+      marginBottom: theme.spacing.lg,
+      opacity: 0.5,
+    },
+    emptyTitle: {
+      fontSize: 18,
+      fontWeight: '600',
+      color: theme.colors.text,
+      marginBottom: theme.spacing.sm,
+    },
+    emptyText: {
+      color: theme.colors.textMuted,
+      textAlign: 'center',
+      fontSize: 14,
+      lineHeight: 20,
+      marginBottom: theme.spacing.lg,
+    },
+    emptyButton: {
+      backgroundColor: theme.colors.primary,
+      paddingHorizontal: theme.spacing.lg,
+      paddingVertical: theme.spacing.md,
+      borderRadius: theme.radius.lg,
+    },
+    emptyButtonText: {
+      color: theme.colors.surface,
+      fontWeight: '600',
+      fontSize: 14,
+    },
+  }),
+);

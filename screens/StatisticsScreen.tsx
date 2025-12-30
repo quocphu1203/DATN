@@ -10,7 +10,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAuth } from '../contexts/AuthContext';
-import { theme } from '../theme';
+import { useTheme, makeThemedStyles } from '../theme';
 import { useProductStatistics } from '../hooks/useProductStatistics';
 import FontAwesome6 from '@react-native-vector-icons/fontawesome6';
 import { PieChart, LineChart } from 'react-native-gifted-charts';
@@ -18,6 +18,8 @@ import { PieChart, LineChart } from 'react-native-gifted-charts';
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 
 const StatisticsScreen: React.FC<any> = ({ navigation }) => {
+  const { theme } = useTheme();
+  const styles = useStyles();
   const { user } = useAuth();
   const { statistics, loading } = useProductStatistics(user?.uid || null);
 
@@ -121,7 +123,7 @@ const StatisticsScreen: React.FC<any> = ({ navigation }) => {
         <Text style={styles.pieCenterText}>Đánh giá</Text>
       </View>
     );
-  }, [statistics]);
+  }, [statistics, styles]);
 
   const sentimentCenterLabel = useCallback(() => {
     if (!statistics) return null;
@@ -135,7 +137,7 @@ const StatisticsScreen: React.FC<any> = ({ navigation }) => {
         <Text style={styles.pieCenterText}>Tổng</Text>
       </View>
     );
-  }, [statistics]);
+  }, [statistics, styles]);
 
   // Early returns AFTER all hooks
   if (!user) {
@@ -465,202 +467,204 @@ const StatisticsScreen: React.FC<any> = ({ navigation }) => {
 
 export default StatisticsScreen;
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: theme.colors.background,
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: theme.spacing.lg,
-    paddingVertical: theme.spacing.md,
-    borderBottomWidth: 1,
-    borderBottomColor: theme.colors.borderSoft,
-  },
-  backBtn: {
-    width: 40,
-    height: 40,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  headerTitle: {
-    flex: 1,
-    textAlign: 'center',
-    fontSize: 20,
-    fontWeight: '700',
-    color: theme.colors.text,
-  },
-  scrollContent: {
-    padding: theme.spacing.lg,
-  },
-  section: {
-    marginBottom: theme.spacing.xl,
-  },
-  sectionTitle: {
-    fontSize: 18,
-    fontWeight: '700',
-    color: theme.colors.text,
-    marginBottom: theme.spacing.md,
-  },
-  statsGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: theme.spacing.md,
-  },
-  statCard: {
-    flex: 1,
-    minWidth: '45%',
-    backgroundColor: theme.colors.surface,
-    borderRadius: theme.radius.lg,
-    padding: theme.spacing.md,
-    alignItems: 'center',
-    borderWidth: 1,
-    borderColor: theme.colors.borderSoft,
-    ...theme.shadow.soft,
-  },
-  statValue: {
-    fontSize: 24,
-    fontWeight: '700',
-    color: theme.colors.text,
-    marginTop: theme.spacing.sm,
-  },
-  statLabel: {
-    fontSize: 12,
-    color: theme.colors.textMuted,
-    marginTop: 4,
-  },
-  chartContainer: {
-    backgroundColor: theme.colors.surface,
-    borderRadius: theme.radius.lg,
-    padding: theme.spacing.md,
-    borderWidth: 1,
-    borderColor: theme.colors.borderSoft,
-    alignItems: 'center',
-  },
-  pieCenterLabel: {
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  pieCenterValue: {
-    fontSize: 24,
-    fontWeight: '700',
-    color: theme.colors.text,
-  },
-  pieCenterText: {
-    fontSize: 12,
-    color: theme.colors.textMuted,
-    marginTop: 4,
-  },
-  legendContainer: {
-    marginTop: theme.spacing.md,
-    width: '100%',
-  },
-  legendItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: theme.spacing.sm,
-  },
-  legendColor: {
-    width: 16,
-    height: 16,
-    borderRadius: 8,
-    marginRight: theme.spacing.sm,
-  },
-  legendText: {
-    fontSize: 13,
-    color: theme.colors.text,
-    fontWeight: '500',
-  },
-  noDataText: {
-    fontSize: 14,
-    color: theme.colors.textMuted,
-    textAlign: 'center',
-    paddingVertical: theme.spacing.lg,
-  },
-  topProductsList: {
-    backgroundColor: theme.colors.surface,
-    borderRadius: theme.radius.lg,
-    padding: theme.spacing.md,
-    borderWidth: 1,
-    borderColor: theme.colors.borderSoft,
-  },
-  topProductItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingVertical: theme.spacing.sm,
-    borderBottomWidth: 1,
-    borderBottomColor: theme.colors.borderSoft,
-  },
-  topProductItemLast: {
-    borderBottomWidth: 0,
-  },
-  topProductRank: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: theme.colors.primarySoft,
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginRight: theme.spacing.md,
-  },
-  topProductRankText: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: theme.colors.primary,
-  },
-  topProductInfo: {
-    flex: 1,
-  },
-  topProductName: {
-    fontSize: 15,
-    fontWeight: '600',
-    color: theme.colors.text,
-    marginBottom: 4,
-  },
-  topProductStats: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  topProductStatText: {
-    fontSize: 12,
-    color: theme.colors.textMuted,
-  },
-  center: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    paddingHorizontal: theme.spacing.xl,
-  },
-  loadingText: {
-    marginTop: theme.spacing.md,
-    color: theme.colors.textMuted,
-    fontSize: 14,
-  },
-  emptyContainer: {
-    alignItems: 'center',
-    paddingVertical: theme.spacing.xl,
-  },
-  emptyIcon: {
-    marginBottom: theme.spacing.lg,
-    opacity: 0.5,
-  },
-  emptyTitle: {
-    fontSize: 18,
-    fontWeight: '600',
-    color: theme.colors.text,
-    marginBottom: theme.spacing.sm,
-  },
-  emptyText: {
-    color: theme.colors.textMuted,
-    textAlign: 'center',
-    fontSize: 14,
-    lineHeight: 20,
-  },
-  axisText: {
-    color: theme.colors.textMuted,
-    fontSize: 10,
-  },
-});
+const useStyles = makeThemedStyles(theme =>
+  StyleSheet.create({
+    container: {
+      flex: 1,
+      backgroundColor: theme.colors.background,
+    },
+    header: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      paddingHorizontal: theme.spacing.lg,
+      paddingVertical: theme.spacing.md,
+      borderBottomWidth: 1,
+      borderBottomColor: theme.colors.borderSoft,
+    },
+    backBtn: {
+      width: 40,
+      height: 40,
+      justifyContent: 'center',
+      alignItems: 'center',
+    },
+    headerTitle: {
+      flex: 1,
+      textAlign: 'center',
+      fontSize: 20,
+      fontWeight: '700',
+      color: theme.colors.text,
+    },
+    scrollContent: {
+      padding: theme.spacing.lg,
+    },
+    section: {
+      marginBottom: theme.spacing.xl,
+    },
+    sectionTitle: {
+      fontSize: 18,
+      fontWeight: '700',
+      color: theme.colors.text,
+      marginBottom: theme.spacing.md,
+    },
+    statsGrid: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      gap: theme.spacing.md,
+    },
+    statCard: {
+      flex: 1,
+      minWidth: '45%',
+      backgroundColor: theme.colors.surface,
+      borderRadius: theme.radius.lg,
+      padding: theme.spacing.md,
+      alignItems: 'center',
+      borderWidth: 1,
+      borderColor: theme.colors.borderSoft,
+      ...theme.shadow.soft,
+    },
+    statValue: {
+      fontSize: 24,
+      fontWeight: '700',
+      color: theme.colors.text,
+      marginTop: theme.spacing.sm,
+    },
+    statLabel: {
+      fontSize: 12,
+      color: theme.colors.textMuted,
+      marginTop: 4,
+    },
+    chartContainer: {
+      backgroundColor: theme.colors.surface,
+      borderRadius: theme.radius.lg,
+      padding: theme.spacing.md,
+      borderWidth: 1,
+      borderColor: theme.colors.borderSoft,
+      alignItems: 'center',
+    },
+    pieCenterLabel: {
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    pieCenterValue: {
+      fontSize: 24,
+      fontWeight: '700',
+      color: theme.colors.text,
+    },
+    pieCenterText: {
+      fontSize: 12,
+      color: theme.colors.textMuted,
+      marginTop: 4,
+    },
+    legendContainer: {
+      marginTop: theme.spacing.md,
+      width: '100%',
+    },
+    legendItem: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      marginBottom: theme.spacing.sm,
+    },
+    legendColor: {
+      width: 16,
+      height: 16,
+      borderRadius: 8,
+      marginRight: theme.spacing.sm,
+    },
+    legendText: {
+      fontSize: 13,
+      color: theme.colors.text,
+      fontWeight: '500',
+    },
+    noDataText: {
+      fontSize: 14,
+      color: theme.colors.textMuted,
+      textAlign: 'center',
+      paddingVertical: theme.spacing.lg,
+    },
+    topProductsList: {
+      backgroundColor: theme.colors.surface,
+      borderRadius: theme.radius.lg,
+      padding: theme.spacing.md,
+      borderWidth: 1,
+      borderColor: theme.colors.borderSoft,
+    },
+    topProductItem: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      paddingVertical: theme.spacing.sm,
+      borderBottomWidth: 1,
+      borderBottomColor: theme.colors.borderSoft,
+    },
+    topProductItemLast: {
+      borderBottomWidth: 0,
+    },
+    topProductRank: {
+      width: 40,
+      height: 40,
+      borderRadius: 20,
+      backgroundColor: theme.colors.primarySoft,
+      justifyContent: 'center',
+      alignItems: 'center',
+      marginRight: theme.spacing.md,
+    },
+    topProductRankText: {
+      fontSize: 14,
+      fontWeight: '700',
+      color: theme.colors.primary,
+    },
+    topProductInfo: {
+      flex: 1,
+    },
+    topProductName: {
+      fontSize: 15,
+      fontWeight: '600',
+      color: theme.colors.text,
+      marginBottom: 4,
+    },
+    topProductStats: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 6,
+    },
+    topProductStatText: {
+      fontSize: 12,
+      color: theme.colors.textMuted,
+    },
+    center: {
+      flex: 1,
+      justifyContent: 'center',
+      alignItems: 'center',
+      paddingHorizontal: theme.spacing.xl,
+    },
+    loadingText: {
+      marginTop: theme.spacing.md,
+      color: theme.colors.textMuted,
+      fontSize: 14,
+    },
+    emptyContainer: {
+      alignItems: 'center',
+      paddingVertical: theme.spacing.xl,
+    },
+    emptyIcon: {
+      marginBottom: theme.spacing.lg,
+      opacity: 0.5,
+    },
+    emptyTitle: {
+      fontSize: 18,
+      fontWeight: '600',
+      color: theme.colors.text,
+      marginBottom: theme.spacing.sm,
+    },
+    emptyText: {
+      color: theme.colors.textMuted,
+      textAlign: 'center',
+      fontSize: 14,
+      lineHeight: 20,
+    },
+    axisText: {
+      color: theme.colors.textMuted,
+      fontSize: 10,
+    },
+  }),
+);

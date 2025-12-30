@@ -3,7 +3,7 @@ import React from 'react';
 import { RootStackParamList } from '../types/rootStackParamList';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { useAuth } from '../contexts/AuthContext';
-import { NavigationContainer } from '@react-navigation/native';
+import { NavigationContainer, DefaultTheme } from '@react-navigation/native';
 import LoginScreen from '../screens/LoginScreen';
 import RegisterScreen from '../screens/RegisterScreen';
 import ProductDetail from '../screens/ProductDetail';
@@ -15,25 +15,40 @@ import EditProductScreen from '../screens/EditProductScreen';
 import CategoriesScreen from '../screens/CategoriesScreen';
 import BottomTabNavigator from './BottomTabNavigator';
 import PublicBottomTabNavigator from './PublicBottomTabNavigator';
+import { useTheme } from '../theme';
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
 
 const AppNavigator = () => {
   const { user, loading } = useAuth();
+  const { theme, isDark } = useTheme();
 
   if (loading) {
     return (
       <View style={styles.loadingContainer}>
-        <ActivityIndicator size="large" color="#ff6b9d" />
+        <ActivityIndicator size="large" color={theme.colors.primary} />
       </View>
     );
   }
   return (
-    <NavigationContainer>
+    <NavigationContainer
+      theme={{
+        dark: isDark,
+        colors: {
+          primary: theme.colors.primary,
+          background: theme.colors.background,
+          card: theme.colors.surface,
+          text: theme.colors.text,
+          border: theme.colors.borderSoft,
+          notification: theme.colors.primary,
+        },
+        fonts: DefaultTheme.fonts,
+      }}
+    >
       <Stack.Navigator
         screenOptions={{
           headerShown: false,
-          contentStyle: { backgroundColor: '#1a1a2e' },
+          contentStyle: { backgroundColor: theme.colors.background },
         }}
       >
         {user ? (
@@ -57,7 +72,10 @@ const AppNavigator = () => {
         ) : (
           // User is NOT signed in - Public access
           <>
-            <Stack.Screen name="PublicTabs" component={PublicBottomTabNavigator} />
+            <Stack.Screen
+              name="PublicTabs"
+              component={PublicBottomTabNavigator}
+            />
             <Stack.Screen name="ProductDetail" component={ProductDetail} />
             <Stack.Screen
               name="ProductReviews"

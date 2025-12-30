@@ -12,7 +12,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAuth } from '../contexts/AuthContext';
 import database from '@react-native-firebase/database';
 import { Product } from '../types/product';
-import { theme } from '../theme';
+import { useTheme, makeThemedStyles } from '../theme';
 import { Review } from '../types/review';
 import { Category } from '../types/category';
 import { getCategories } from '../api/categories';
@@ -27,6 +27,8 @@ interface HomeScreenProps {
 }
 
 const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
+  const { theme } = useTheme();
+  const styles = useStyles();
   const { user } = useAuth();
   const [products, setProducts] = useState<Product[]>([]);
   const [loadingProducts, setLoadingProducts] = useState(true);
@@ -127,7 +129,7 @@ const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
           <View style={styles.headerRight}>
             {/* User / Sign Out */}
             <TouchableOpacity
-              style={styles.headerIconBtn}
+              style={[styles.headerIconBtn, user && styles.headerAvatarBtn]}
               onPress={() => {
                 if (user) {
                   navigation.navigate('Profile');
@@ -141,12 +143,18 @@ const HomeScreen: React.FC<HomeScreenProps> = ({ navigation }) => {
                 }
               }}
             >
-              <FontAwesome6
-                name="user"
-                size={20}
-                color={theme.colors.text}
-                iconStyle="solid"
-              />
+              {user ? (
+                <Text style={styles.headerAvatarText}>
+                  {(user.displayName || user.email || 'U')[0]?.toUpperCase()}
+                </Text>
+              ) : (
+                <FontAwesome6
+                  name="user"
+                  size={20}
+                  color={theme.colors.text}
+                  iconStyle="solid"
+                />
+              )}
             </TouchableOpacity>
           </View>
         </View>
@@ -206,6 +214,7 @@ interface BannerCarouselProps {
 }
 
 const BannerCarousel: React.FC<BannerCarouselProps> = ({ products }) => {
+  const styles = useStyles();
   const [index, setIndex] = useState(0);
   const bannerProducts = useMemo(
     () =>
@@ -297,6 +306,7 @@ const HomeProductSection: React.FC<HomeProductSectionProps> = ({
   reviewStats,
   onPressProduct,
 }) => {
+  const styles = useStyles();
   const [ratingFilter, setRatingFilter] = useState<RatingFilter>('all');
   const [sentimentFilter, setSentimentFilter] =
     useState<SentimentFilter>('all');
@@ -500,264 +510,271 @@ const HomeProductSection: React.FC<HomeProductSectionProps> = ({
   );
 };
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: theme.colors.background,
-  },
+const useStyles = makeThemedStyles(theme =>
+  StyleSheet.create({
+    container: {
+      flex: 1,
+      backgroundColor: theme.colors.background,
+    },
 
-  scroll_view: {
-    paddingHorizontal: theme.spacing.lg,
-    paddingBottom: theme.spacing.xxl,
-  },
+    scroll_view: {
+      paddingHorizontal: theme.spacing.lg,
+      paddingBottom: theme.spacing.xxl,
+    },
 
-  header: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingTop: theme.spacing.md,
-  },
+    header: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      paddingTop: theme.spacing.md,
+    },
 
-  logo: {
-    fontSize: 26,
-    fontWeight: '800',
-    color: theme.colors.primary,
-  },
-  logoSubtitle: {
-    marginTop: 4,
-    fontSize: 12,
-    color: theme.colors.textMuted,
-  },
+    logo: {
+      fontSize: 26,
+      fontWeight: '800',
+      color: theme.colors.primary,
+    },
+    logoSubtitle: {
+      marginTop: 4,
+      fontSize: 12,
+      color: theme.colors.textMuted,
+    },
 
-  headerRight: {
-    flexDirection: 'row',
-    columnGap: theme.spacing.sm,
-  },
+    headerRight: {
+      flexDirection: 'row',
+      columnGap: theme.spacing.sm,
+    },
 
-  icon: {
-    fontSize: 22,
-  },
+    icon: {
+      fontSize: 22,
+    },
 
-  actionRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    marginTop: theme.spacing.lg,
-    marginBottom: theme.spacing.sm,
-  },
-  actionBtn: {
-    flex: 1,
-    backgroundColor: theme.colors.primarySoft,
-    paddingVertical: 10,
-    marginHorizontal: 4,
-    borderRadius: theme.radius.lg,
-    borderWidth: 1,
-    borderColor: theme.colors.primary,
-  },
-  actionText: {
-    color: theme.colors.primary,
-    textAlign: 'center',
-    fontWeight: '600',
-    fontSize: 14,
-  },
+    actionRow: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      marginTop: theme.spacing.lg,
+      marginBottom: theme.spacing.sm,
+    },
+    actionBtn: {
+      flex: 1,
+      backgroundColor: theme.colors.primarySoft,
+      paddingVertical: 10,
+      marginHorizontal: 4,
+      borderRadius: theme.radius.lg,
+      borderWidth: 1,
+      borderColor: theme.colors.primary,
+    },
+    actionText: {
+      color: theme.colors.primary,
+      textAlign: 'center',
+      fontWeight: '600',
+      fontSize: 14,
+    },
 
-  banner: {
-    width: '100%',
-    height: 170,
-    borderRadius: theme.radius.xl,
-    marginVertical: theme.spacing.lg,
-    borderWidth: 1,
-    borderColor: theme.colors.borderSoft,
-  },
-  bannerWrapper: {
-    width: '100%',
-    height: 170,
-    borderRadius: theme.radius.xl,
-    marginVertical: theme.spacing.lg,
-    borderWidth: 1,
-    borderColor: theme.colors.borderSoft,
-    overflow: 'hidden',
-  },
-  bannerOverlay: {
-    position: 'absolute',
-    left: 16,
-    bottom: 16,
-    right: 16,
-    backgroundColor: 'rgba(0,0,0,0.45)',
-    borderRadius: 12,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-  },
-  bannerTitle: {
-    color: '#fff',
-    fontSize: 15,
-    fontWeight: '700',
-  },
-  bannerSubtitle: {
-    marginTop: 2,
-    color: '#fbbf24',
-    fontSize: 13,
-    fontWeight: '600',
-  },
-  bannerDots: {
-    position: 'absolute',
-    bottom: 10,
-    left: 0,
-    right: 0,
-    flexDirection: 'row',
-    justifyContent: 'center',
-    gap: 6,
-  },
-  bannerDot: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
-    backgroundColor: 'rgba(255,255,255,0.4)',
-  },
-  bannerDotActive: {
-    width: 9,
-    backgroundColor: '#fff',
-  },
+    banner: {
+      width: '100%',
+      height: '100%',
+    },
+    bannerWrapper: {
+      width: '100%',
+      height: 170,
+      borderRadius: theme.radius.xl,
+      marginVertical: theme.spacing.lg,
+      borderWidth: 1,
+      borderColor: theme.colors.borderSoft,
+      overflow: 'hidden',
+    },
+    bannerOverlay: {
+      position: 'absolute',
+      left: 16,
+      bottom: 16,
+      right: 16,
+      backgroundColor: 'rgba(0,0,0,0.45)',
+      borderRadius: 12,
+      paddingHorizontal: 10,
+      paddingVertical: 6,
+    },
+    bannerTitle: {
+      color: '#fff',
+      fontSize: 15,
+      fontWeight: '700',
+    },
+    bannerSubtitle: {
+      marginTop: 2,
+      color: '#fbbf24',
+      fontSize: 13,
+      fontWeight: '600',
+    },
+    bannerDots: {
+      position: 'absolute',
+      bottom: 10,
+      left: 0,
+      right: 0,
+      flexDirection: 'row',
+      justifyContent: 'center',
+      gap: 6,
+    },
+    bannerDot: {
+      width: 6,
+      height: 6,
+      borderRadius: 3,
+      backgroundColor: 'rgba(255,255,255,0.4)',
+    },
+    bannerDotActive: {
+      width: 9,
+      backgroundColor: '#fff',
+    },
 
-  sectionHeaderRow: {
-    marginTop: theme.spacing.md,
-    marginBottom: theme.spacing.sm,
-  },
-  sectionHeaderRowInline: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
+    sectionHeaderRow: {
+      marginTop: theme.spacing.md,
+      marginBottom: theme.spacing.sm,
+    },
+    sectionHeaderRowInline: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+    },
 
-  sectionTitle: {
-    fontSize: theme.typography.heading,
-    fontWeight: '700',
-    color: theme.colors.text,
-  },
-  sectionSubtitle: {
-    marginTop: 2,
-    fontSize: 12,
-    color: theme.colors.textMuted,
-  },
-  linkText: {
-    fontSize: 12,
-    color: theme.colors.accent,
-    fontWeight: '600',
-  },
+    sectionTitle: {
+      fontSize: theme.typography.heading,
+      fontWeight: '700',
+      color: theme.colors.text,
+    },
+    sectionSubtitle: {
+      marginTop: 2,
+      fontSize: 12,
+      color: theme.colors.textMuted,
+    },
+    linkText: {
+      fontSize: 12,
+      color: theme.colors.accent,
+      fontWeight: '600',
+    },
 
-  categoryList: {
-    flexDirection: 'row',
-    marginBottom: theme.spacing.lg,
-    paddingRight: theme.spacing.lg,
-  },
+    categoryList: {
+      flexDirection: 'row',
+      marginBottom: theme.spacing.lg,
+      paddingRight: theme.spacing.lg,
+    },
 
-  categoryItem: {
-    alignItems: 'center',
-    backgroundColor: theme.colors.surface,
-    paddingHorizontal: theme.spacing.sm,
-    paddingVertical: theme.spacing.sm,
-    borderRadius: theme.radius.md,
-    borderWidth: 1,
-    borderColor: theme.colors.borderSoft,
-    width: (SCREEN_WIDTH - theme.spacing.lg * 2 - theme.spacing.sm * 3) / 4,
-    marginRight: theme.spacing.sm,
-  },
+    categoryItem: {
+      alignItems: 'center',
+      backgroundColor: theme.colors.surface,
+      paddingHorizontal: theme.spacing.sm,
+      paddingVertical: theme.spacing.sm,
+      borderRadius: theme.radius.md,
+      borderWidth: 1,
+      borderColor: theme.colors.borderSoft,
+      width: (SCREEN_WIDTH - theme.spacing.lg * 2 - theme.spacing.sm * 3) / 4,
+      marginRight: theme.spacing.sm,
+    },
 
-  categoryIcon: {
-    width: 52,
-    height: 52,
-    borderRadius: theme.radius.md,
-  },
+    categoryIcon: {
+      width: 52,
+      height: 52,
+      borderRadius: theme.radius.md,
+    },
 
-  categoryText: {
-    marginTop: 6,
-    fontSize: 12,
-    color: theme.colors.text,
-  },
+    categoryText: {
+      marginTop: 6,
+      fontSize: 12,
+      color: theme.colors.text,
+    },
 
-  productContainer: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'space-between',
-  },
+    productContainer: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      justifyContent: 'space-between',
+    },
 
-  loadingText: {
-    color: theme.colors.textMuted,
-    textAlign: 'center',
-  },
-  loadingPlaceholder: {
-    alignItems: 'center',
-    paddingVertical: 20,
-  },
-  headerIconBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    justifyContent: 'center',
-    alignItems: 'center',
-    backgroundColor: theme.colors.surface,
-    borderWidth: 1,
-    borderColor: theme.colors.borderSoft,
-  },
-  filterRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-    marginBottom: theme.spacing.sm,
-  },
-  filterChip: {
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: 999,
-    borderWidth: 1,
-    borderColor: theme.colors.borderSoft,
-    backgroundColor: theme.colors.surface,
-  },
-  filterChipSmall: {
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 999,
-    borderWidth: 1,
-    borderColor: theme.colors.borderSoft,
-    backgroundColor: theme.colors.surface,
-  },
-  filterChipActive: {
-    backgroundColor: theme.colors.primarySoft,
-    borderColor: theme.colors.primary,
-  },
-  filterChipText: {
-    fontSize: 12,
-    color: theme.colors.text,
-  },
-  filterChipTextActive: {
-    color: theme.colors.primary,
-    fontWeight: '600',
-  },
-  sortRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-    marginBottom: theme.spacing.md,
-  },
-  sortBtn: {
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: 999,
-    borderWidth: 1,
-    borderColor: theme.colors.borderSoft,
-    backgroundColor: theme.colors.surface,
-  },
-  sortBtnActive: {
-    backgroundColor: theme.colors.primary,
-    borderColor: theme.colors.primary,
-  },
-  sortBtnText: {
-    fontSize: 12,
-    color: theme.colors.text,
-  },
-  sortBtnTextActive: {
-    color: '#fff',
-    fontWeight: '600',
-  },
-});
+    loadingText: {
+      color: theme.colors.textMuted,
+      textAlign: 'center',
+    },
+    loadingPlaceholder: {
+      alignItems: 'center',
+      paddingVertical: 20,
+    },
+    headerIconBtn: {
+      width: 36,
+      height: 36,
+      borderRadius: 18,
+      justifyContent: 'center',
+      alignItems: 'center',
+      backgroundColor: theme.colors.surface,
+      borderWidth: 1,
+      borderColor: theme.colors.borderSoft,
+    },
+    headerAvatarBtn: {
+      backgroundColor: theme.colors.primarySoft,
+      borderColor: theme.colors.primary,
+    },
+    headerAvatarText: {
+      fontSize: 16,
+      fontWeight: '700',
+      color: theme.colors.primary,
+    },
+    filterRow: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      gap: 8,
+      marginBottom: theme.spacing.sm,
+    },
+    filterChip: {
+      paddingHorizontal: 10,
+      paddingVertical: 6,
+      borderRadius: 999,
+      borderWidth: 1,
+      borderColor: theme.colors.borderSoft,
+      backgroundColor: theme.colors.surface,
+    },
+    filterChipSmall: {
+      paddingHorizontal: 8,
+      paddingVertical: 4,
+      borderRadius: 999,
+      borderWidth: 1,
+      borderColor: theme.colors.borderSoft,
+      backgroundColor: theme.colors.surface,
+    },
+    filterChipActive: {
+      backgroundColor: theme.colors.primarySoft,
+      borderColor: theme.colors.primary,
+    },
+    filterChipText: {
+      fontSize: 12,
+      color: theme.colors.text,
+    },
+    filterChipTextActive: {
+      color: theme.colors.primary,
+      fontWeight: '600',
+    },
+    sortRow: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      gap: 8,
+      marginBottom: theme.spacing.md,
+    },
+    sortBtn: {
+      paddingHorizontal: 10,
+      paddingVertical: 6,
+      borderRadius: 999,
+      borderWidth: 1,
+      borderColor: theme.colors.borderSoft,
+      backgroundColor: theme.colors.surface,
+    },
+    sortBtnActive: {
+      backgroundColor: theme.colors.primary,
+      borderColor: theme.colors.primary,
+    },
+    sortBtnText: {
+      fontSize: 12,
+      color: theme.colors.text,
+    },
+    sortBtnTextActive: {
+      color: '#fff',
+      fontWeight: '600',
+    },
+  }),
+);
 
 export default HomeScreen;
