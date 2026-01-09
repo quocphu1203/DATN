@@ -119,9 +119,6 @@ const ReviewCard: React.FC<ReviewCardProps> = ({
                     resizeMode="contain"
                     paused
                   />
-                  <Text style={styles(theme).mediaTitle}>
-                    Video review của {review.userName}
-                  </Text>
                 </View>
               )}
 
@@ -158,9 +155,6 @@ const ReviewCard: React.FC<ReviewCardProps> = ({
                     controls
                     resizeMode="contain"
                   />
-                  <Text style={styles(theme).mediaTitle}>
-                    Video review của {review.userName}
-                  </Text>
                 </View>
               ) : isAudio ? (
                 <>
