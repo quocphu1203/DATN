@@ -205,6 +205,10 @@ const ProductReviewsScreen: React.FC<ProductReviewsScreenProps> = ({
     try {
       const userContent = content.trim();
       let finalMediaUrl = mediaUrl || undefined;
+      let audioUploadPromise: Promise<string> | undefined;
+      let videoUploadPromise: Promise<string> | undefined;
+      let audioUploadedUrl: string | undefined;
+      let videoUploadedUrl: string | undefined;
       let transcribedText = '';
       let audioPredict:
         | {
@@ -270,16 +274,14 @@ const ProductReviewsScreen: React.FC<ProductReviewsScreenProps> = ({
           console.log(`Audio transcription info: ${warningMsg}`);
         }
 
-        // Sau khi phân tích xong (thành công hoặc thất bại), mới upload media lên storage
-        const downloadUrl = await uploadReviewMedia({
+        // Upload media lên storage song song với quá trình xử lý video/text khác
+        audioUploadPromise = uploadReviewMedia({
           uri: selectedAudioFile.uri,
           name: selectedAudioFile.name,
           mimeType: selectedAudioFile.type,
           productId: product.id,
           userId: user?.uid,
         });
-
-        finalMediaUrl = downloadUrl;
       }
 
       // Nếu có video, transcribe trước rồi mới upload + predict (xử lý như audio)
@@ -325,17 +327,14 @@ const ProductReviewsScreen: React.FC<ProductReviewsScreenProps> = ({
           // Review vẫn có thể được submit với video mà không có transcription
         }
 
-        // Sau khi phân tích xong (thành công hoặc thất bại), mới upload video lên storage
-        const videoUrl = await uploadReviewMedia({
+        // Upload video lên storage song song với các bước khác
+        videoUploadPromise = uploadReviewMedia({
           uri: selectedVideoFile.uri,
           name: selectedVideoFile.name,
           mimeType: selectedVideoFile.type,
           productId: product.id,
           userId: user?.uid,
         });
-
-        // Ưu tiên dùng videoUrl làm media chính nếu có video
-        finalMediaUrl = videoUrl;
       }
 
       // Nếu người dùng nhập text, predict riêng text đó
@@ -408,6 +407,17 @@ const ProductReviewsScreen: React.FC<ProductReviewsScreenProps> = ({
             sentiment: 'neutral' as const,
             sentimentScore: 0.5, // Neutral score = 2.5 sao
           };
+
+      // Chờ upload media (audio/video) nếu có, sau khi đã tính toán sentiment
+      if (audioUploadPromise) {
+        audioUploadedUrl = await audioUploadPromise;
+      }
+      if (videoUploadPromise) {
+        videoUploadedUrl = await videoUploadPromise;
+      }
+
+      // Ưu tiên video nếu có, sau đó mới tới audio, cuối cùng là mediaUrl có sẵn
+      finalMediaUrl = videoUploadedUrl || audioUploadedUrl || finalMediaUrl;
 
       if (editingReviewId) {
         await updateReview(product.id, editingReviewId, {

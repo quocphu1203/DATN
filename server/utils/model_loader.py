@@ -42,7 +42,7 @@ _max_len = 100
 # Paths
 BASE_DIR = Path(__file__).parent.parent
 MODELS_DIR = BASE_DIR / "models"
-MODEL_PATH = MODELS_DIR / "sentiment_analysis_model2.h5"
+MODEL_PATH = MODELS_DIR / "sentiment_analysis_model.h5"
 TOKENIZER_PATH = MODELS_DIR / "tokenizer.pkl"
 CONFIG_PATH = MODELS_DIR / "model_config.pkl"
 
