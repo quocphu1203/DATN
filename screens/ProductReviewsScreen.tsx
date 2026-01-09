@@ -10,6 +10,7 @@ import {
   Platform,
   ToastAndroid,
   ActivityIndicator,
+  Linking,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { RouteProp } from '@react-navigation/native';
@@ -536,42 +537,70 @@ const ProductReviewsScreen: React.FC<ProductReviewsScreenProps> = ({
     ]);
   };
 
-  const handleTogglePlayAudio = async (review: Review) => {
+  const handleMediaPress = async (review: Review) => {
     if (!review.mediaUrl) return;
-    try {
-      // Nếu đang play cùng review -> stop
-      if (playingReviewId === review.id && isPlaying) {
-        await Sound.stopPlayer();
-        setPlayingReviewId(null);
-        setIsPlaying(false);
-        setPlaybackPosition(0);
-        return;
+
+    const urlWithoutParams = review.mediaUrl.split('?')[0].toLowerCase();
+    const videoExtensions = ['.mp4', '.mov', '.webm', '.avi', '.mkv'];
+    const audioExtensions = ['.mp3', '.wav', '.aac', '.m4a', '.ogg', '.flac'];
+
+    const isVideo = videoExtensions.some(ext => urlWithoutParams.endsWith(ext));
+    const isAudio = audioExtensions.some(ext => urlWithoutParams.endsWith(ext));
+
+    if (isVideo) {
+      try {
+        const supported = await Linking.canOpenURL(review.mediaUrl);
+        if (supported) {
+          await Linking.openURL(review.mediaUrl);
+        } else {
+          Alert.alert(
+            'Không thể mở video',
+            'Thiết bị của bạn không hỗ trợ mở đường dẫn video này.',
+          );
+        }
+      } catch (e) {
+        console.error(e);
+        Alert.alert('Lỗi', 'Không thể mở video.');
       }
+      return;
+    }
 
-      // stop cái đang play trước đó (nếu có)
-      await Sound.stopPlayer().catch(() => {});
-      Sound.removePlayBackListener?.();
-      Sound.removePlaybackEndListener?.();
+    if (isAudio) {
+      try {
+        // Nếu đang play cùng review -> stop
+        if (playingReviewId === review.id && isPlaying) {
+          await Sound.stopPlayer();
+          setPlayingReviewId(null);
+          setIsPlaying(false);
+          setPlaybackPosition(0);
+          return;
+        }
 
-      await Sound.startPlayer(review.mediaUrl);
-      Sound.addPlayBackListener?.(meta => {
-        setPlaybackDuration(meta.duration);
-        setPlaybackPosition(meta.currentPosition);
-      });
-      Sound.addPlaybackEndListener?.(() => {
-        setIsPlaying(false);
+        // stop cái đang play trước đó (nếu có)
+        await Sound.stopPlayer().catch(() => {});
+        Sound.removePlayBackListener?.();
+        Sound.removePlaybackEndListener?.();
+
+        await Sound.startPlayer(review.mediaUrl);
+        Sound.addPlayBackListener?.(meta => {
+          setPlaybackDuration(meta.duration);
+          setPlaybackPosition(meta.currentPosition);
+        });
+        Sound.addPlaybackEndListener?.(() => {
+          setIsPlaying(false);
+          setPlayingReviewId(null);
+          setPlaybackPosition(0);
+        });
+
+        setPlayingReviewId(review.id);
+        setIsPlaying(true);
+      } catch (e) {
+        console.error(e);
+        Alert.alert('Lỗi', 'Không thể phát audio');
         setPlayingReviewId(null);
+        setIsPlaying(false);
         setPlaybackPosition(0);
-      });
-
-      setPlayingReviewId(review.id);
-      setIsPlaying(true);
-    } catch (e) {
-      console.error(e);
-      Alert.alert('Lỗi', 'Không thể phát audio');
-      setPlayingReviewId(null);
-      setIsPlaying(false);
-      setPlaybackPosition(0);
+      }
     }
   };
 
@@ -850,7 +879,7 @@ const ProductReviewsScreen: React.FC<ProductReviewsScreenProps> = ({
                 showActions={true}
                 onEdit={handleEdit}
                 onDelete={handleDelete}
-                onMediaPress={handleTogglePlayAudio}
+                onMediaPress={handleMediaPress}
                 isPlaying={isCurrentReviewPlaying}
                 playbackPosition={currentPlaybackPosition}
                 playbackDuration={currentPlaybackDuration}

@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, Alert } from 'react-native';
+import Video from 'react-native-video';
 import { Review } from '../types/review';
 import { useTheme, Theme } from '../theme';
 
@@ -110,18 +111,17 @@ const ReviewCard: React.FC<ReviewCardProps> = ({
           {review.mediaUrl && variant === 'simple' && (
             <View style={styles(theme).mediaContainer}>
               {isVideo && (
-                <View style={styles(theme).videoPreview}>
-                  <View style={styles(theme).playButtonCircle}>
-                    <Text style={styles(theme).playIcon}>▶</Text>
-                  </View>
-                  <View style={styles(theme).mediaTextWrapper}>
-                    <Text style={styles(theme).mediaTitle}>
-                      Video review của {review.userName}
-                    </Text>
-                    <Text style={styles(theme).mediaUrlText} numberOfLines={1}>
-                      {review.mediaUrl.split('?')[0]}
-                    </Text>
-                  </View>
+                <View style={styles(theme).videoWrapper}>
+                  <Video
+                    source={{ uri: review.mediaUrl }}
+                    style={styles(theme).videoPlayer}
+                    controls
+                    resizeMode="contain"
+                    paused
+                  />
+                  <Text style={styles(theme).mediaTitle}>
+                    Video review của {review.userName}
+                  </Text>
                 </View>
               )}
 
@@ -151,18 +151,16 @@ const ReviewCard: React.FC<ReviewCardProps> = ({
           {review.mediaUrl && variant === 'detailed' && (
             <>
               {isVideo ? (
-                <View style={styles(theme).videoPreview}>
-                  <View style={styles(theme).playButtonCircle}>
-                    <Text style={styles(theme).playIcon}>▶</Text>
-                  </View>
-                  <View style={styles(theme).mediaTextWrapper}>
-                    <Text style={styles(theme).mediaTitle}>
-                      Video review của {review.userName}
-                    </Text>
-                    <Text style={styles(theme).mediaUrlText} numberOfLines={1}>
-                      {review.mediaUrl.split('?')[0]}
-                    </Text>
-                  </View>
+                <View style={styles(theme).videoWrapper}>
+                  <Video
+                    source={{ uri: review.mediaUrl }}
+                    style={styles(theme).videoPlayer}
+                    controls
+                    resizeMode="contain"
+                  />
+                  <Text style={styles(theme).mediaTitle}>
+                    Video review của {review.userName}
+                  </Text>
                 </View>
               ) : isAudio ? (
                 <>
@@ -317,23 +315,18 @@ const styles = (theme: Theme) =>
       marginTop: 10,
       rowGap: 8,
     },
-    videoPreview: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      backgroundColor: '#000',
+    videoWrapper: {
+      marginTop: 8,
       borderRadius: theme.radius.md,
       overflow: 'hidden',
       borderWidth: 1,
       borderColor: theme.colors.borderSoft,
+      backgroundColor: '#000',
     },
-    playButtonCircle: {
-      width: 40,
-      height: 40,
-      borderRadius: 20,
-      backgroundColor: 'rgba(255,255,255,0.12)',
-      justifyContent: 'center',
-      alignItems: 'center',
-      marginHorizontal: 10,
+    videoPlayer: {
+      width: '100%',
+      height: 200,
+      backgroundColor: '#000',
     },
     playIcon: {
       color: '#fff',
