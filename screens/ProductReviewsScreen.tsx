@@ -9,6 +9,7 @@ import {
   Alert,
   Platform,
   ToastAndroid,
+  ActivityIndicator,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { RouteProp } from '@react-navigation/native';
@@ -136,6 +137,17 @@ const ProductReviewsScreen: React.FC<ProductReviewsScreenProps> = ({
     return 'neutral';
   };
 
+  const normalizeTranscriptionForSentiment = (
+    text: string,
+    maxLength: number = 1000,
+  ) => {
+    if (!text) {
+      return '';
+    }
+    const cleaned = text.replace(/\s+/g, ' ').trim();
+    return cleaned.length > maxLength ? cleaned.slice(0, maxLength) : cleaned;
+  };
+
   const filteredAndSortedReviews = useMemo(() => {
     let list = [...reviews];
 
@@ -212,57 +224,118 @@ const ProductReviewsScreen: React.FC<ProductReviewsScreenProps> = ({
             sentimentScore?: number;
           }
         | undefined;
+      const transcriptionWarnings: string[] = [];
 
-      // Nếu có audio đã chọn, upload + transcribe + predict
+      // Nếu có audio đã chọn, transcribe trước rồi mới upload + predict
       if (selectedAudioFile) {
-        const [downloadUrl, transcribeResult] = await Promise.all([
-          uploadReviewMedia({
-            uri: selectedAudioFile.uri,
-            name: selectedAudioFile.name,
-            mimeType: selectedAudioFile.type,
-            productId: product.id,
-            userId: user?.uid,
-          }),
-          uploadAudioForTranscribe(selectedAudioFile),
-        ]);
+        const transcribeResult = await uploadAudioForTranscribe(
+          selectedAudioFile,
+        ).catch(err => {
+          // Nếu transcription thất bại, vẫn cho phép submit review
+          console.warn('Audio transcription failed:', err);
+          return {
+            transcription: '',
+            error: 'transcription_failed',
+            message: 'Không thể chuyển đổi audio thành văn bản',
+          };
+        });
 
-        finalMediaUrl = downloadUrl;
         transcribedText = transcribeResult.transcription || '';
 
-        const sent = await predictSentimentFromText(
-          transcribedText || userContent,
-        );
-        audioPredict = {
-          sentiment: sent.sentiment,
-          sentimentScore: sent.sentimentScore,
-        };
+        // Chỉ predict sentiment nếu có transcription thành công
+        if (transcribeResult.transcription && !transcribeResult.error) {
+          try {
+            const sent = await predictSentimentFromText(
+              normalizeTranscriptionForSentiment(
+                transcribedText || userContent,
+              ),
+            );
+            audioPredict = {
+              sentiment: sent.sentiment,
+              sentimentScore: sent.sentimentScore,
+            };
+          } catch (predictError) {
+            console.warn(
+              'Sentiment prediction failed for audio:',
+              predictError,
+            );
+            // Tiếp tục với các nguồn khác (text)
+          }
+        } else if (transcribeResult.error) {
+          // Lưu cảnh báo để hiển thị sau
+          const warningMsg =
+            transcribeResult.message ||
+            'Không thể chuyển đổi audio thành văn bản';
+          transcriptionWarnings.push(warningMsg);
+          console.log(`Audio transcription info: ${warningMsg}`);
+        }
+
+        // Sau khi phân tích xong (thành công hoặc thất bại), mới upload media lên storage
+        const downloadUrl = await uploadReviewMedia({
+          uri: selectedAudioFile.uri,
+          name: selectedAudioFile.name,
+          mimeType: selectedAudioFile.type,
+          productId: product.id,
+          userId: user?.uid,
+        });
+
+        finalMediaUrl = downloadUrl;
       }
 
-      // Nếu có video, upload + transcribe + predict (xử lý như audio)
+      // Nếu có video, transcribe trước rồi mới upload + predict (xử lý như audio)
       if (selectedVideoFile) {
-        const [videoUrl, videoTranscribe] = await Promise.all([
-          uploadReviewMedia({
-            uri: selectedVideoFile.uri,
-            name: selectedVideoFile.name,
-            mimeType: selectedVideoFile.type,
-            productId: product.id,
-            userId: user?.uid,
-          }),
-          uploadAudioForTranscribe(selectedVideoFile),
-        ]);
+        const videoTranscribe = await uploadAudioForTranscribe(
+          selectedVideoFile,
+        ).catch(err => {
+          // Nếu transcription thất bại, vẫn cho phép submit review
+          console.warn('Video transcription failed:', err);
+          return {
+            transcription: '',
+            error: 'transcription_failed',
+            message: 'Không thể chuyển đổi video thành văn bản',
+          };
+        });
+
+        // Chỉ predict sentiment nếu có transcription thành công
+        if (videoTranscribe?.transcription && !videoTranscribe.error) {
+          try {
+            const sent = await predictSentimentFromText(
+              normalizeTranscriptionForSentiment(
+                videoTranscribe.transcription || userContent,
+              ),
+            );
+            videoPredict = {
+              sentiment: sent.sentiment,
+              sentimentScore: sent.sentimentScore,
+            };
+          } catch (predictError) {
+            console.warn(
+              'Sentiment prediction failed for video:',
+              predictError,
+            );
+            // Tiếp tục với các nguồn khác (audio, text)
+          }
+        } else if (videoTranscribe?.error) {
+          // Lưu cảnh báo để hiển thị sau
+          const errorMessage =
+            videoTranscribe.message ||
+            'Không thể chuyển đổi video thành văn bản';
+          transcriptionWarnings.push(errorMessage);
+          console.log(`Video transcription info: ${errorMessage}`);
+          // Review vẫn có thể được submit với video mà không có transcription
+        }
+
+        // Sau khi phân tích xong (thành công hoặc thất bại), mới upload video lên storage
+        const videoUrl = await uploadReviewMedia({
+          uri: selectedVideoFile.uri,
+          name: selectedVideoFile.name,
+          mimeType: selectedVideoFile.type,
+          productId: product.id,
+          userId: user?.uid,
+        });
 
         // Ưu tiên dùng videoUrl làm media chính nếu có video
         finalMediaUrl = videoUrl;
-
-        if (videoTranscribe?.transcription) {
-          const sent = await predictSentimentFromText(
-            videoTranscribe.transcription || userContent,
-          );
-          videoPredict = {
-            sentiment: sent.sentiment,
-            sentimentScore: sent.sentimentScore,
-          };
-        }
       }
 
       // Nếu người dùng nhập text, predict riêng text đó
@@ -286,6 +359,13 @@ const ProductReviewsScreen: React.FC<ProductReviewsScreenProps> = ({
           ? undefined
           : scores.reduce((a, b) => a + b, 0) / scores.length;
 
+      // Kiểm tra xem có dữ liệu để đánh giá sentiment không
+      const hasSentimentData =
+        typeof combinedScore === 'number' ||
+        videoPredict?.sentimentScore !== undefined ||
+        audioPredict?.sentimentScore !== undefined ||
+        textPredict?.sentimentScore !== undefined;
+
       const sentimentData =
         typeof combinedScore === 'number'
           ? {
@@ -297,21 +377,53 @@ const ProductReviewsScreen: React.FC<ProductReviewsScreenProps> = ({
       // Chỉ lưu content do người dùng nhập; nếu không nhập để rỗng
       const finalContent = userContent ? content : '';
 
+      // Nếu transcription thất bại và không có text, yêu cầu user nhập text
+      // để hệ thống có thể đánh giá sentiment
+      // Nếu transcription thất bại (có cảnh báo) và không có text,
+      // yêu cầu user nhập text để có dữ liệu phân tích
+      if (
+        !hasSentimentData &&
+        !finalContent &&
+        (selectedVideoFile || selectedAudioFile) &&
+        transcriptionWarnings.length > 0
+      ) {
+        Alert.alert(
+          'Cần thông tin đánh giá',
+          'Không thể chuyển đổi video/audio thành văn bản để đánh giá tự động. Vui lòng nhập nội dung đánh giá bằng văn bản để hệ thống có thể phân tích và đánh giá.',
+          [{ text: 'Đồng ý' }],
+        );
+        setSubmitting(false);
+        setTranscribing(false);
+        return;
+      }
+
+      // Nếu không có sentiment data nhưng có text, sẽ được phân tích trong addReview
+      // Nếu không có cả sentiment data và text, sử dụng sentiment mặc định (neutral)
+      // để đảm bảo review vẫn có rating hợp lý (trường hợp này hiếm khi xảy ra)
+      const finalSentimentData = hasSentimentData
+        ? sentimentData
+        : finalContent
+        ? {} // Để addReview tự động phân tích từ content
+        : {
+            sentiment: 'neutral' as const,
+            sentimentScore: 0.5, // Neutral score = 2.5 sao
+          };
+
       if (editingReviewId) {
         await updateReview(product.id, editingReviewId, {
           content: finalContent,
           mediaUrl: finalMediaUrl,
-          ...sentimentData,
+          ...finalSentimentData,
         });
       } else {
         await addReview(product.id, {
           productId: product.id, // có cũng được, sẽ bị override
           userId: user.uid,
           userName: user.displayName ?? 'Ẩn danh',
-          rating: 5,
+          rating: 5, // Rating mặc định, sẽ được override bởi sentimentScore nếu có
           content: finalContent,
           mediaUrl: finalMediaUrl,
-          ...sentimentData,
+          ...finalSentimentData,
         });
       }
 
@@ -321,19 +433,32 @@ const ProductReviewsScreen: React.FC<ProductReviewsScreenProps> = ({
       setSelectedVideoFile(null);
       setEditingReviewId(null);
 
-      Platform.OS === 'android'
-        ? ToastAndroid.show(
-            editingReviewId ? 'Cập nhật thành công' : 'Đánh giá thành công',
-            ToastAndroid.SHORT,
-          )
-        : Alert.alert(
-            'Thành công',
-            editingReviewId
-              ? 'Cập nhật đánh giá thành công.'
-              : 'Đánh giá thành công.',
-          );
+      // Hiển thị thông báo thành công và cảnh báo (nếu có)
+      const successMessage = editingReviewId
+        ? 'Cập nhật đánh giá thành công.'
+        : 'Đánh giá thành công.';
 
-      navigation.goBack();
+      if (transcriptionWarnings.length > 0) {
+        const warningText = transcriptionWarnings.join('\n');
+        Alert.alert(
+          'Thành công',
+          `${successMessage}\n\nLưu ý: ${warningText}`,
+          [{ text: 'Đồng ý', onPress: () => navigation.goBack() }],
+        );
+      } else {
+        Platform.OS === 'android'
+          ? ToastAndroid.show(
+              editingReviewId ? 'Cập nhật thành công' : 'Đánh giá thành công',
+              ToastAndroid.SHORT,
+            )
+          : Alert.alert('Thành công', successMessage, [
+              { text: 'Đồng ý', onPress: () => navigation.goBack() },
+            ]);
+        // Nếu không có cảnh báo, đợi một chút rồi quay lại
+        if (Platform.OS === 'android') {
+          setTimeout(() => navigation.goBack(), 1000);
+        }
+      }
     } catch (error: any) {
       Alert.alert('Lỗi', error?.message || 'Không thể gửi đánh giá.');
     } finally {
@@ -777,6 +902,37 @@ const ProductReviewsScreen: React.FC<ProductReviewsScreenProps> = ({
               </TouchableOpacity>
             </View>
 
+            {selectedVideoFile ? (
+              <View style={styles.audioPreviewRow}>
+                <View style={styles.mediaInfoContainer}>
+                  <Text style={styles.audioPreviewText}>
+                    📹 Đã chọn video: {selectedVideoFile.name}
+                  </Text>
+                  {transcribing && (
+                    <View style={styles.transcribingIndicator}>
+                      <ActivityIndicator
+                        size="small"
+                        color={theme.colors.primary}
+                      />
+                      <Text style={styles.transcribingText}>
+                        Đang xử lý video...
+                      </Text>
+                    </View>
+                  )}
+                </View>
+                <TouchableOpacity
+                  style={styles.audioRemoveBtn}
+                  onPress={() => {
+                    setSelectedVideoFile(null);
+                    setMediaUrl('');
+                  }}
+                  disabled={transcribing || submitting}
+                >
+                  <Text style={styles.audioRemoveText}>Bỏ chọn</Text>
+                </TouchableOpacity>
+              </View>
+            ) : null}
+
             {selectedAudioFile ? (
               <View style={styles.audioPreviewRow}>
                 <Text style={styles.audioPreviewText}>
@@ -1069,6 +1225,21 @@ const useStyles = makeThemedStyles(theme =>
     audioRemoveText: {
       color: theme.colors.text,
       fontWeight: '600',
+    },
+    mediaInfoContainer: {
+      flex: 1,
+      marginRight: 8,
+    },
+    transcribingIndicator: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      marginTop: 4,
+      gap: 6,
+    },
+    transcribingText: {
+      fontSize: 11,
+      color: theme.colors.textMuted,
+      fontStyle: 'italic',
     },
     menuTrigger: {
       width: 34,
