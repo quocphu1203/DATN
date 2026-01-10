@@ -222,3 +222,79 @@ export const listenApprovedProducts = (
   // ✅ trả về hàm unsubscribe
   return () => ref.off('value', listener);
 };
+
+// Lấy sản phẩm đã approved theo batch với pagination
+export interface GetApprovedProductsParams {
+  limit?: number; // Số lượng sản phẩm mỗi lần lấy (mặc định 20)
+  lastCreatedAt?: number; // createdAt của sản phẩm cuối cùng đã lấy (để pagination)
+  sortBy?: 'newest' | 'rating' | 'reviews'; // Cách sắp xếp (chỉ newest được hỗ trợ ở DB level)
+}
+
+export interface GetApprovedProductsResult {
+  products: Product[];
+  hasMore: boolean; // Còn sản phẩm để load không
+  lastCreatedAt?: number; // createdAt của sản phẩm cuối cùng (để load tiếp)
+}
+
+export const getApprovedProducts = async (
+  params: GetApprovedProductsParams = {},
+): Promise<GetApprovedProductsResult> => {
+  const { limit = 20, lastCreatedAt, sortBy = 'newest' } = params;
+
+  try {
+    const baseQuery = database()
+      .ref('products')
+      .orderByChild('approved')
+      .equalTo(true);
+    const fetchLimit = limit * 2; // Buffer để xử lý pagination
+
+    let snapshot;
+    // Lấy từ database với limit (không lấy full nữa!)
+    snapshot = await baseQuery.limitToLast(fetchLimit).once('value');
+
+    const data = snapshot.val() || {};
+
+    // Convert sang array
+    let list: Product[] = Object.entries(data)
+      .map(([id, value]: any) => ({
+        id,
+        ...value,
+      }))
+      .filter((p: Product) => p.approved === true); // Double check
+
+    // Sort theo createdAt (mới nhất trước) ở client side
+    if (sortBy === 'newest') {
+      list.sort((a: any, b: any) => (b.createdAt || 0) - (a.createdAt || 0));
+    }
+
+    // Nếu có lastCreatedAt, filter để lấy các sản phẩm cũ hơn (pagination)
+    if (lastCreatedAt !== undefined) {
+      list = list.filter((p: any) => (p.createdAt || 0) < lastCreatedAt);
+    }
+
+    // Lấy đúng số lượng cần thiết
+    const products = list.slice(0, limit);
+
+    // Kiểm tra xem còn sản phẩm để load không
+    const rawDataCount = Object.keys(data).length;
+    // hasMore = true nếu:
+    // 1. Số lượng sau khi filter >= limit (còn thêm trong batch hiện tại)
+    // 2. Hoặc số lượng raw data = fetchLimit (có thể còn thêm trong DB)
+    const hasMore = list.length >= limit || rawDataCount >= fetchLimit;
+
+    // Lấy createdAt của sản phẩm cuối cùng để dùng làm cursor cho lần query tiếp theo
+    const lastItem = products[products.length - 1];
+    const nextLastCreatedAt = lastItem
+      ? (lastItem as any).createdAt
+      : undefined;
+
+    return {
+      products,
+      hasMore,
+      lastCreatedAt: nextLastCreatedAt,
+    };
+  } catch (error) {
+    console.error('getApprovedProducts error:', error);
+    throw error;
+  }
+};
